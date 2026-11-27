@@ -1,0 +1,336 @@
+package com.rota.app
+
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+
+sealed interface Route {
+    data object Home : Route; data object Tasks : Route; data object Library : Route; data object Watch : Route; data object Profile : Route
+    data class TaskEdit(val id: String? = null, val date: Long? = null, val fromTemplate: String? = null) : Route
+    data class TaskDetail(val id: String) : Route
+    data class HabitEdit(val id: String? = null) : Route
+    data class HabitDetail(val id: String) : Route
+    data class GoalEdit(val id: String? = null) : Route
+    data class GoalDetail(val id: String) : Route
+    data class BookEdit(val id: String? = null) : Route
+    data class BookDetail(val id: String) : Route
+    data class Reading(val bookId: String) : Route
+    data class MediaEdit(val id: String? = null, val type: MediaType? = null) : Route
+    data class MediaDetail(val id: String) : Route
+    data object Notes : Route
+    data class NoteEdit(val id: String? = null, val link: LinkRef? = null) : Route
+    data class Search(val tag: String? = null) : Route
+    data object Stats : Route
+    data object Calendar : Route
+    data class Focus(val taskId: String? = null) : Route
+    data object DayEnd : Route
+    data object Settings : Route
+    data object DataMgmt : Route
+    data object Tags : Route
+    data object Collections : Route
+    data class CollectionDetail(val id: String) : Route
+    data object ActivityFeed : Route
+    data object Trash : Route
+    data object Templates : Route
+}
+
+object Nav {
+    val stack = mutableStateListOf<Route>(Route.Home)
+    val cur: Route get() = stack.last()
+    fun go(r: Route) { stack.add(r) }
+    fun tab(r: Route) { stack.clear(); stack.add(r) }
+    fun back(): Boolean = if (stack.size > 1) { stack.removeAt(stack.lastIndex); true } else false
+    /** Kayıt türüne göre ayrıntı ekranı. */
+    fun open(ref: LinkRef) = when (ref.kind) {
+        LinkKind.TASK -> go(Route.TaskDetail(ref.id)); LinkKind.BOOK -> go(Route.BookDetail(ref.id)); LinkKind.MEDIA -> go(Route.MediaDetail(ref.id))
+        LinkKind.GOAL -> go(Route.GoalDetail(ref.id)); LinkKind.HABIT -> go(Route.HabitDetail(ref.id)); LinkKind.DAY -> go(Route.Calendar)
+    }
+}
+
+/** Ekranın altında kısa mesaj + isteğe bağlı "Geri al". */
+object Snack {
+    var host: SnackbarHostState? = null
+    var scope: kotlinx.coroutines.CoroutineScope? = null
+    fun show(msg: String, undo: (() -> Unit)? = null) {
+        val h = host ?: return
+        scope?.launch {
+            h.currentSnackbarData?.dismiss()
+            val r = h.showSnackbar(msg, actionLabel = if (undo != null) "Geri al" else null, duration = SnackbarDuration.Short)
+            if (r == SnackbarResult.ActionPerformed) undo?.invoke()
+        }
+    }
+}
+
+class MainActivity : FragmentActivity() {
+    private var locked by mutableStateOf(false)
+    private var stoppedAt = 0L
+    var update by mutableStateOf<Updater.Rel?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        Store.init(this)
+        locked = Store.s.lock
+        handle(intent)
+        setContent {
+            val s = Store.data.settings
+            RotaTheme(s.theme, s.fontScale) {
+                val p = LocalPal.current
+                Box(Modifier.fillMaxSize().background(p.bg)) {
+                    when {
+                        locked -> LockScreen { authenticate() }
+                        !s.onboarded -> Onboarding()
+                        else -> AppShell()
+                    }
+                    update?.let { u -> UpdateDialog(u) { update = null } }
+                }
+            }
+        }
+        Reminders.rescheduleAll(this)
+        Backup.autoBackupIfDue(this)
+        lifecycleScope.launch {
+            val p = getSharedPreferences("upd", MODE_PRIVATE)
+            if (System.currentTimeMillis() - p.getLong("last", 0) < 6 * 3600_000L) return@launch
+            val r = Updater.check() ?: return@launch
+            p.edit().putLong("last", System.currentTimeMillis()).apply()
+            if (Updater.newer(r.version, Updater.current(this@MainActivity)) && p.getString("skip", null) != r.version) update = r
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
+
+    /** Bildirim / widget / kısayol yönlendirmeleri. */
+    private fun handle(i: Intent?) {
+        when (i?.getStringExtra("go")) {
+            "task" -> i.getStringExtra("id")?.let { Nav.tab(Route.Tasks); Nav.go(Route.TaskDetail(it)) }
+            "add" -> Nav.go(Route.TaskEdit(date = today()))
+            "tasks" -> Nav.tab(Route.Tasks)
+            "book" -> i.getStringExtra("id")?.let { Nav.tab(Route.Library); Nav.go(Route.BookDetail(it)) }
+            "library" -> Nav.tab(Route.Library)
+            "habit" -> i.getStringExtra("id")?.let { Nav.go(Route.HabitDetail(it)) }
+            "dayend" -> Nav.go(Route.DayEnd)
+            "media" -> i.getStringExtra("id")?.let { Nav.tab(Route.Watch); Nav.go(Route.MediaDetail(it)) }
+            "focus" -> Nav.go(Route.Focus())
+            "media" -> i.getStringExtra("id")?.let { Nav.tab(Route.Watch); Nav.go(Route.MediaDetail(it)) }
+            "focus" -> Nav.go(Route.Focus())
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (Store.s.lock && stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > 60_000 && !Lock.suppress) locked = true
+        Lock.suppress = false
+        if (locked) window.decorView.post { authenticate() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        stoppedAt = System.currentTimeMillis()
+        Store.writeNow()
+        RotaWidget.updateAll(this)
+        Backup.autoBackupIfDue(this)
+    }
+
+    fun authenticate() {
+        if (!locked) return
+        val bm = BiometricManager.from(this)
+        val auth = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        if (bm.canAuthenticate(auth) != BiometricManager.BIOMETRIC_SUCCESS) { locked = false; return }
+        val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { locked = false }
+        })
+        runCatching { prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("ROTA kilitli").setSubtitle("Devam etmek için kimliğini doğrula").setAllowedAuthenticators(auth).build()) }
+    }
+}
+
+object Lock { @Volatile var suppress = false }
+
+@Composable
+fun LockScreen(unlock: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Image(painterResource(R_drawable.ic_launcher_fg), null, Modifier.size(120.dp))
+        Text("ROTA kilitli", fontWeight = FontWeight.Bold, fontSize = 22.sp)
+        Text("Parmak izi, yüz ya da telefon şifresiyle aç.", color = Muted, modifier = Modifier.padding(top = 6.dp))
+        Spacer(Modifier.height(24.dp))
+        PrimaryButton("Kilidi aç", icon = Icons.Rounded.Fingerprint, onClick = unlock)
+    }
+}
+
+// R çakışmasın diye kaynak sınıfına takma ad
+typealias R_drawable = com.rota.app.R.drawable
+
+@Composable
+fun Onboarding() {
+    var step by remember { mutableIntStateOf(0) }
+    var name by remember { mutableStateOf("") }
+    var theme by remember { mutableStateOf(ThemeMode.NIGHT) }
+    val ctx = LocalContext.current
+    val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101A3A), LocalPal.current.bg))).systemBarsPadding().padding(24.dp).verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(24.dp))
+        Image(painterResource(R_drawable.ic_launcher_fg), null, Modifier.size(150.dp))
+        Text("ROTA", fontWeight = FontWeight.Black, fontSize = 40.sp, letterSpacing = 4.sp)
+        Text("Planla. Takip Et. Başar.", color = RC.BlueSoft, fontSize = 16.sp)
+        Spacer(Modifier.height(28.dp))
+        when (step) {
+            0 -> {
+                Feature(Icons.Rounded.TaskAlt, RC.Orange, "Görevler, alışkanlıklar, hedefler", "Bugünün rotası, tekrar eden işler, seriler ve kilometre taşları.")
+                Feature(Icons.AutoMirrored_MenuBook, RC.BookBlue, "Kitaplık ve okuma günlüğü", "Sayfa, oturum, not, alıntı ve okuma istatistikleri.")
+                Feature(Icons.Rounded.PlayCircle, RC.Purple, "Film ve dizi arşivi", "Sezon-bölüm takibi, puan, yorum ve rastgele seçim.")
+                Feature(Icons.Rounded.Bolt, RC.Blue, "Tamamen çevrimdışı", "Verilerin sadece bu telefonda durur. Hesap ya da sunucu yok; yedeği sen alırsın.")
+                Spacer(Modifier.height(20.dp))
+                PrimaryButton("Başlayalım", Modifier.fillMaxWidth()) { step = 1 }
+            }
+            1 -> {
+                Text("Sana nasıl seslenelim?", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Spacer(Modifier.height(10.dp))
+                Field(name, { name = it.take(30) }, "Adın (isteğe bağlı)")
+                Spacer(Modifier.height(20.dp))
+                Text("Tema", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ThemeMode.entries.forEach { Pill(it.label, theme == it) { theme = it } } }
+                Spacer(Modifier.height(28.dp))
+                PrimaryButton("Rotamı oluştur", Modifier.fillMaxWidth(), icon = Icons.Rounded.Check) {
+                    if (Build.VERSION.SDK_INT >= 33) notif.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    Store.settings { it.copy(name = name.trim(), theme = theme, onboarded = true) }
+                    Nav.tab(Route.Home)
+                    Reminders.rescheduleAll(ctx)
+                }
+                TextButton(onClick = { step = 0 }) { Text("Geri") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Feature(icon: ImageVector, c: Color, t: String, s: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconTile(icon, c, 46.dp)
+        Column(Modifier.padding(start = 14.dp)) {
+            Text(t, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text(s, color = Muted, fontSize = 13.sp)
+        }
+    }
+}
+
+private val tabs = listOf(
+    Triple(Route.Home as Route, "Ana Sayfa", Icons.Rounded.Home),
+    Triple(Route.Tasks as Route, "Görevler", Icons.Rounded.TaskAlt),
+    Triple(Route.Library as Route, "Kitaplık", Icons.AutoMirrored_MenuBook),
+    Triple(Route.Watch as Route, "İzleme", Icons.Rounded.PlayCircle),
+    Triple(Route.Profile as Route, "Profil", Icons.Rounded.Person),
+)
+
+@Composable
+fun AppShell() {
+    val snack = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { Snack.host = snack; Snack.scope = scope; Store.loadError?.let { Snack.show(it) } }
+    val cur = Nav.cur
+    BackHandler(Nav.stack.size > 1) { Nav.back() }
+    val root = Nav.stack.first()
+    val showBar = Nav.stack.size == 1
+    Scaffold(containerColor = LocalPal.current.bg, snackbarHost = { SnackbarHost(snack) },
+        bottomBar = {
+            if (showBar) NavigationBar(containerColor = LocalPal.current.surface, tonalElevation = 0.dp) {
+                tabs.forEach { (r, l, ic) ->
+                    NavigationBarItem(selected = root == r, onClick = { Nav.tab(r) }, icon = { Icon(ic, l) }, label = { Text(l, fontSize = 11.sp, maxLines = 1) },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = RC.Blue, selectedTextColor = RC.Blue, indicatorColor = RC.Blue.copy(alpha = 0.15f), unselectedIconColor = Muted, unselectedTextColor = Muted))
+                }
+            }
+        }, contentWindowInsets = WindowInsets(0)) { pad ->
+        Box(Modifier.fillMaxSize().padding(pad)) {
+            val reduce = Store.s.reduceMotion
+            AnimatedContent(cur, transitionSpec = { if (reduce) fadeIn(androidx.compose.animation.core.snap()) togetherWith fadeOut(androidx.compose.animation.core.snap()) else fadeIn() togetherWith fadeOut() }, label = "nav") { r ->
+                Screen(r)
+            }
+        }
+    }
+}
+
+@Composable
+fun Screen(r: Route) {
+    when (r) {
+        Route.Home -> HomeScreen()
+        Route.Tasks -> TasksScreen()
+        Route.Library -> LibraryScreen()
+        Route.Watch -> WatchScreen()
+        Route.Profile -> ProfileScreen()
+        is Route.TaskEdit -> TaskEditScreen(r.id, r.date, r.fromTemplate)
+        is Route.TaskDetail -> TaskDetailScreen(r.id)
+        is Route.HabitEdit -> HabitEditScreen(r.id)
+        is Route.HabitDetail -> HabitDetailScreen(r.id)
+        is Route.GoalEdit -> GoalEditScreen(r.id)
+        is Route.GoalDetail -> GoalDetailScreen(r.id)
+        is Route.BookEdit -> BookEditScreen(r.id)
+        is Route.BookDetail -> BookDetailScreen(r.id)
+        is Route.Reading -> ReadingScreen(r.bookId)
+        is Route.MediaEdit -> MediaEditScreen(r.id, r.type)
+        is Route.MediaDetail -> MediaDetailScreen(r.id)
+        Route.Notes -> NotesScreen()
+        is Route.NoteEdit -> NoteEditScreen(r.id, r.link)
+        is Route.Search -> SearchScreen(r.tag)
+        Route.Stats -> StatsScreen()
+        Route.Calendar -> CalendarScreen()
+        is Route.Focus -> FocusScreen(r.taskId)
+        Route.DayEnd -> DayEndScreen()
+        Route.Settings -> SettingsScreen()
+        Route.DataMgmt -> DataScreen()
+        Route.Tags -> TagsScreen()
+        Route.Collections -> CollectionsScreen()
+        is Route.CollectionDetail -> CollectionDetailScreen(r.id)
+        Route.ActivityFeed -> ActivityScreen()
+        Route.Trash -> TrashScreen()
+        Route.Templates -> TemplatesScreen()
+    }
+}
+
+/** Bulunamayan kayıt için güvenli boş ekran (çökme yerine). */
+@Composable
+fun Missing(what: String) {
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(what, back = { Nav.back() })
+        Empty(Icons.Rounded.SearchOff, "Kayıt bulunamadı", "Silinmiş ya da taşınmış olabilir.", "Geri dön") { Nav.back() }
+    }
+}
+
+val Icons.AutoMirrored_MenuBook: ImageVector get() = Icons.AutoMirrored.Rounded.MenuBook

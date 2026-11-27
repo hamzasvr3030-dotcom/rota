@@ -1,0 +1,8 @@
+build/
+app/build/
+.gradle/
+local.properties
+*.apk
+.kotlin/
+*.pdf
+*.pdf.txt

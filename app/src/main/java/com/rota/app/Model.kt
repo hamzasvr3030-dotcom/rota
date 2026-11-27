@@ -1,0 +1,287 @@
+package com.rota.app
+
+import kotlinx.serialization.Serializable
+import java.time.LocalDate
+import java.util.UUID
+
+fun newId(): String = UUID.randomUUID().toString().substring(0, 12)
+fun now(): Long = System.currentTimeMillis()
+fun today(): Long = LocalDate.now().toEpochDay()
+
+// ============================ Görevler ============================
+enum class Priority(val label: String) { LOW("Düşük"), MID("Orta"), HIGH("Yüksek") }
+enum class TaskStatus(val label: String) { OPEN("Açık"), DONE("Tamamlandı"), ARCHIVED("Arşiv") }
+/** Tekrar: NONE, DAILY, WEEKDAYS (pzt-cum), WEEKLY, MONTHLY, CUSTOM (her N günde) */
+enum class Repeat(val label: String) { NONE("Tekrar yok"), DAILY("Her gün"), WEEKDAYS("Hafta içi"), WEEKLY("Her hafta"), MONTHLY("Her ay"), CUSTOM("Her N günde") }
+
+@Serializable
+data class Subtask(val id: String = newId(), val title: String, val done: Boolean = false)
+
+@Serializable
+data class Task(
+    val id: String = newId(),
+    val title: String,
+    val desc: String = "",
+    val status: TaskStatus = TaskStatus.OPEN,
+    val priority: Priority = Priority.MID,
+    /** epochDay; null = tarihsiz (Bekleyenler) */
+    val date: Long? = null,
+    /** gün içindeki dakika; null = saatsiz */
+    val time: Int? = null,
+    val estMin: Int = 0,
+    val actualMin: Int = 0,
+    val category: String = "",
+    val tags: List<String> = emptyList(),
+    val fav: Boolean = false,
+    val pinned: Boolean = false,
+    val subtasks: List<Subtask> = emptyList(),
+    val repeat: Repeat = Repeat.NONE,
+    val repeatEvery: Int = 1,
+    /** hatırlatma: görev saatinden kaç dakika önce; null = yok */
+    val remindBefore: Int? = null,
+    val project: String = "",
+    val dependsOn: List<String> = emptyList(),
+    val link: String = "",
+    val postponed: Int = 0,
+    val doneAt: Long? = null,
+    val created: Long = now(),
+    val updated: Long = now(),
+)
+
+@Serializable
+data class TaskTemplate(val id: String = newId(), val name: String, val task: Task)
+
+// ============================ Alışkanlık / hedef ============================
+enum class HabitFreq(val label: String) { DAILY("Her gün"), WEEKLY("Haftada N gün") }
+enum class HabitMark { DONE, PARTIAL, SKIPPED }
+
+@Serializable
+data class Habit(
+    val id: String = newId(),
+    val name: String,
+    val freq: HabitFreq = HabitFreq.DAILY,
+    /** haftada kaç gün (WEEKLY için) */
+    val perWeek: Int = 7,
+    val target: Double = 1.0,
+    val unit: String = "",
+    val remindAt: Int? = null,
+    val note: String = "",
+    val color: Int = 0,
+    val archived: Boolean = false,
+    val goalId: String? = null,
+    val created: Long = now(),
+    val updated: Long = now(),
+)
+
+@Serializable
+data class HabitLog(val id: String = newId(), val habitId: String, val day: Long, val mark: HabitMark, val amount: Double = 0.0, val note: String = "", val at: Long = now())
+
+@Serializable
+data class Milestone(val id: String = newId(), val title: String, val done: Boolean = false)
+
+@Serializable
+data class Goal(
+    val id: String = newId(),
+    val title: String,
+    val desc: String = "",
+    val start: Long = today(),
+    val end: Long? = null,
+    /** ölçüt: hedef sayı ve mevcut değer (örn. 12 kitap / 3) */
+    val target: Double = 0.0,
+    val current: Double = 0.0,
+    val unit: String = "",
+    val milestones: List<Milestone> = emptyList(),
+    val done: Boolean = false,
+    val review: String = "",
+    val created: Long = now(),
+    val updated: Long = now(),
+)
+
+// ============================ Zaman ============================
+@Serializable
+data class TimeBlock(val id: String = newId(), val title: String, val day: Long, val start: Int, val end: Int, val taskId: String? = null, val color: Int = 0)
+
+@Serializable
+data class FocusSession(val id: String = newId(), val taskId: String? = null, val start: Long, val minutes: Int, val planned: Int, val kind: String = "focus")
+
+// ============================ Kitaplık ============================
+enum class BookStatus(val label: String) { TO_READ("Okunacak"), READING("Okunuyor"), PAUSED("Ara verildi"), DONE("Bitti"), DROPPED("Vazgeçildi") }
+enum class BookFormat(val label: String) { PRINT("Basılı"), EBOOK("E-kitap"), AUDIO("Sesli") }
+
+@Serializable
+data class Book(
+    val id: String = newId(),
+    val title: String,
+    val author: String = "",
+    val series: String = "",
+    val genre: String = "",
+    val year: Int? = null,
+    val isbn: String = "",
+    val cover: String = "",
+    val pages: Int = 0,
+    val currentPage: Int = 0,
+    val format: BookFormat = BookFormat.PRINT,
+    val status: BookStatus = BookStatus.TO_READ,
+    val shelf: String = "",
+    val started: Long? = null,
+    val finished: Long? = null,
+    val rating: Int = 0,
+    val review: String = "",
+    val closing: String = "",
+    val desc: String = "",
+    val fav: Boolean = false,
+    val tags: List<String> = emptyList(),
+    val created: Long = now(),
+    val updated: Long = now(),
+) {
+    val percent: Int get() = if (pages > 0) (currentPage * 100 / pages).coerceIn(0, 100) else 0
+    val remaining: Int get() = (pages - currentPage).coerceAtLeast(0)
+}
+
+@Serializable
+data class ReadingSession(val id: String = newId(), val bookId: String, val start: Long, val minutes: Int, val fromPage: Int, val toPage: Int) {
+    val pages: Int get() = (toPage - fromPage).coerceAtLeast(0)
+}
+
+@Serializable
+data class BookNote(val id: String = newId(), val bookId: String, val text: String, val page: Int? = null, val quote: Boolean = false, val at: Long = now())
+
+// ============================ İzleme ============================
+enum class MediaType(val label: String) { MOVIE("Film"), SERIES("Dizi"), MINI("Mini dizi") }
+enum class MediaStatus(val label: String) { TO_WATCH("İzlenecek"), WATCHING("İzleniyor"), HALF("Yarım kaldı"), WATCHED("İzlendi"), DROPPED("Bırakıldı") }
+
+@Serializable
+data class Season(val no: Int, val episodes: Int, val watched: List<Int> = emptyList(), val watchedAt: Map<Int, Long> = emptyMap())
+
+@Serializable
+data class MediaItem(
+    val id: String = newId(),
+    val title: String,
+    val type: MediaType = MediaType.MOVIE,
+    val genre: String = "",
+    val year: Int? = null,
+    val poster: String = "",
+    val desc: String = "",
+    val people: String = "",
+    val status: MediaStatus = MediaStatus.TO_WATCH,
+    val seasons: List<Season> = emptyList(),
+    val minutes: Int = 0,
+    val rating: Int = 0,
+    val review: String = "",
+    val spoiler: String = "",
+    val companion: String = "",
+    val collection: String = "",
+    val fav: Boolean = false,
+    val watchedOn: Long? = null,
+    val tags: List<String> = emptyList(),
+    val created: Long = now(),
+    val updated: Long = now(),
+) {
+    val totalEpisodes: Int get() = seasons.sumOf { it.episodes }
+    val watchedEpisodes: Int get() = seasons.sumOf { it.watched.size }
+    /** Son izlenen bölüm (sezon, bölüm) */
+    val lastEpisode: Pair<Int, Int>? get() = seasons.filter { it.watched.isNotEmpty() }.maxByOrNull { it.no }?.let { it.no to it.watched.max() }
+    val nextEpisode: Pair<Int, Int>? get() {
+        for (s in seasons.sortedBy { it.no }) for (e in 1..s.episodes) if (e !in s.watched) return s.no to e
+        return null
+    }
+}
+
+@Serializable
+data class WatchLog(val id: String = newId(), val mediaId: String, val day: Long, val season: Int? = null, val episode: Int? = null, val minutes: Int = 0, val companion: String = "", val at: Long = now())
+
+// ============================ Notlar / ortak hafıza ============================
+enum class LinkKind(val label: String) { TASK("Görev"), BOOK("Kitap"), MEDIA("Yapım"), GOAL("Hedef"), DAY("Gün"), HABIT("Alışkanlık") }
+
+@Serializable
+data class LinkRef(val kind: LinkKind, val id: String)
+
+@Serializable
+data class Note(
+    val id: String = newId(),
+    val title: String,
+    val body: String = "",
+    val tags: List<String> = emptyList(),
+    val fav: Boolean = false,
+    val pinned: Boolean = false,
+    val archived: Boolean = false,
+    val links: List<LinkRef> = emptyList(),
+    val created: Long = now(),
+    val updated: Long = now(),
+)
+
+@Serializable
+data class Tag(val name: String, val color: Int = 0)
+
+@Serializable
+data class Collection(val id: String = newId(), val name: String, val desc: String = "", val items: List<LinkRef> = emptyList(), val created: Long = now())
+
+@Serializable
+data class Activity(val id: String = newId(), val at: Long = now(), val kind: String, val text: String, val ref: LinkRef? = null)
+
+@Serializable
+data class DayReview(val day: Long, val mood: Int = 0, val text: String = "", val at: Long = now())
+
+// ============================ Ayarlar ============================
+enum class ThemeMode(val label: String) { OLED("OLED siyahı"), NIGHT("Gece laciverti"), SYSTEM("Sistem") }
+
+@Serializable
+data class AppSettings(
+    val name: String = "",
+    val onboarded: Boolean = false,
+    val theme: ThemeMode = ThemeMode.NIGHT,
+    val fontScale: Float = 1f,
+    val reduceMotion: Boolean = false,
+    val minimalHome: Boolean = false,
+    /** ana sayfa kart sırası ve görünürlüğü */
+    val homeCards: List<String> = listOf("progress", "route", "priority", "continue", "habits", "goals", "dayend"),
+    val hiddenCards: List<String> = emptyList(),
+    val notifTasks: Boolean = true,
+    val notifHabits: Boolean = true,
+    val notifReading: Boolean = false,
+    val notifWatch: Boolean = false,
+    val readingRemindAt: Int = 21 * 60,
+    val quietFrom: Int = 23 * 60,
+    val quietTo: Int = 8 * 60,
+    val hideNotifContent: Boolean = false,
+    val lock: Boolean = false,
+    val autoBackup: Boolean = true,
+    val dailyPageGoal: Int = 20,
+    val weeklyPageGoal: Int = 0,
+    val pomodoroWork: Int = 25,
+    val pomodoroBreak: Int = 5,
+    val categories: List<String> = listOf("Kişisel", "Üniversite", "Ders", "İş", "Sağlık"),
+    val shelves: List<String> = listOf("Favoriler", "Klasikler"),
+    val recentSearches: List<String> = emptyList(),
+    val lastAutoBackup: Long = 0,
+)
+
+/** Tüm veri: tek JSON dosyası (format sürümüyle). */
+@Serializable
+data class RotaData(
+    val format: Int = 1,
+    val createdAt: Long = now(),
+    val tasks: List<Task> = emptyList(),
+    val templates: List<TaskTemplate> = emptyList(),
+    val habits: List<Habit> = emptyList(),
+    val habitLogs: List<HabitLog> = emptyList(),
+    val goals: List<Goal> = emptyList(),
+    val blocks: List<TimeBlock> = emptyList(),
+    val focus: List<FocusSession> = emptyList(),
+    val books: List<Book> = emptyList(),
+    val sessions: List<ReadingSession> = emptyList(),
+    val bookNotes: List<BookNote> = emptyList(),
+    val media: List<MediaItem> = emptyList(),
+    val watchLogs: List<WatchLog> = emptyList(),
+    val notes: List<Note> = emptyList(),
+    val tags: List<Tag> = emptyList(),
+    val collections: List<Collection> = emptyList(),
+    val activity: List<Activity> = emptyList(),
+    val reviews: List<DayReview> = emptyList(),
+    val trash: List<TrashItem> = emptyList(),
+    val settings: AppSettings = AppSettings(),
+)
+
+/** Silinenler: 30 gün çöp kutusunda (geri alınabilir). */
+@Serializable
+data class TrashItem(val id: String = newId(), val kind: LinkKind, val title: String, val json: String, val at: Long = now())
