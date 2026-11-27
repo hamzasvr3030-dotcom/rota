@@ -38,6 +38,31 @@ object Store {
             try { read(bak) } catch (_: Exception) { RotaData() }
         }
         purgeTrash()
+        importNotion(ctx)
+    }
+
+    /** Notion "Okuma Listem"den aktarılan kitaplar; yalnızca bir kez, var olanları atlayarak eklenir. */
+    private fun importNotion(ctx: Context) {
+        val p = ctx.getSharedPreferences("imports", Context.MODE_PRIVATE)
+        if (p.getBoolean("notion_kitaplar_1", false)) return
+        runCatching {
+            val have = data.books.map { it.title.trim().lowercase() }.toMutableSet()
+            val t0 = now()
+            val add = ctx.assets.open("notion_kitaplar.tsv").bufferedReader().readLines().filter { it.isNotBlank() }.mapIndexedNotNull { i, line ->
+                val c = line.split('\t')
+                val title = c[0].trim()
+                if (!have.add(title.lowercase())) return@mapIndexedNotNull null
+                val types = c.getOrElse(2) { "" }.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                val stars = c.getOrElse(3) { "" }.toIntOrNull() ?: 0
+                val note = c.getOrElse(4) { "" }.trim()
+                val rec = c.getOrElse(5) { "0" }.trim() == "1"
+                val desc = listOfNotNull("Notion okuma listesinden.", if (stars > 0) "Beklenen puan: " + "★".repeat(stars) else null, note.ifBlank { null }?.let { "Öneri: $it" }).joinToString("\n")
+                Book(title = title, author = c.getOrElse(1) { "" }.trim(), genre = types.joinToString(", "), shelf = "Notion",
+                    status = BookStatus.TO_READ, desc = desc, tags = types + listOfNotNull(if (rec) "önerilen" else null), created = t0 - i, updated = t0 - i)
+            }
+            if (add.isNotEmpty()) update { d -> d.copy(books = d.books + add, settings = d.settings.copy(shelves = (d.settings.shelves + "Notion").distinct())) }
+        }
+        p.edit().putBoolean("notion_kitaplar_1", true).apply()
     }
 
     private fun read(f: File): RotaData = RJson.decodeFromString(RotaData.serializer(), f.readText())

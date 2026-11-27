@@ -76,7 +76,7 @@ fun RotaTheme(mode: ThemeMode, fontScale: Float, content: @Composable () -> Unit
         surfaceVariant = pal.surface2, onSurfaceVariant = pal.muted, outline = pal.line, error = RC.Red, surfaceContainerHigh = pal.surface2, surfaceContainer = pal.surface, surfaceContainerLow = pal.surface)
     val d = LocalDensity.current
     CompositionLocalProvider(LocalPal provides pal, LocalDensity provides Density(d.density, d.fontScale * fontScale)) {
-        MaterialTheme(colorScheme = scheme, typography = Typography(), content = content)
+        MaterialTheme(colorScheme = scheme, typography = Typography()) { CompositionLocalProvider(LocalContentColor provides pal.ink, content = content) }
     }
 }
 
