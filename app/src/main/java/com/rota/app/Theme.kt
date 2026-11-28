@@ -43,40 +43,45 @@ import androidx.compose.ui.unit.sp
 
 // ============================ Renkler ============================
 object RC {
-    val Oled = Color(0xFF05070D)
-    val Night = Color(0xFF0B1020)
-    val Blue = Color(0xFF246BFF)
-    val BlueSoft = Color(0xFF5B8CFF)
-    val Orange = Color(0xFFF28A35)
-    val BookBlue = Color(0xFF3D9BFF)
+    val Oled = Color(0xFF05060A)
+    val Night = Color(0xFF0A0C11)
+    val Default = Color(0xFFFF7A45)
+    /** 2.0: gün doğumu turuncusu (ana vurgu); Kasa ekosistem teması değiştirebilir. */
+    var accent by androidx.compose.runtime.mutableStateOf(Default)
+    val Blue: Color get() = accent
+    val BlueSoft = Color(0xFFFFA477)
+    val Orange = Color(0xFFFBBF24)
+    val BookBlue = Color(0xFF60A5FA)
     val Purple = Color(0xFF9A55F5)
     val Pink = Color(0xFFE650A0)
     val Green = Color(0xFF34C77B)
     val Red = Color(0xFFFF5A5F)
     val Yellow = Color(0xFFFFC23D)
+    val Amber = Color(0xFFFBBF24)
+    val OnAccent = Color(0xFF0A0C11)
     val palette = listOf(Blue, Orange, BookBlue, Purple, Pink, Green, Red, Yellow, Color(0xFF2EC4B6), Color(0xFF8D99AE))
     fun tag(i: Int) = palette[((i % palette.size) + palette.size) % palette.size]
 }
 
 data class Pal(val bg: Color, val surface: Color, val surface2: Color, val line: Color, val ink: Color, val muted: Color, val dark: Boolean)
 
-val LocalPal = staticCompositionLocalOf { Pal(RC.Night, Color(0xFF121A30), Color(0xFF1A2440), Color(0xFF26324F), Color(0xFFF2F5FF), Color(0xFF8E9AB8), true) }
+val LocalPal = staticCompositionLocalOf { Pal(RC.Night, Color(0xFF141822), Color(0xFF1B2030), Color(0xFF262C3D), Color(0xFFEEF2FF), Color(0xFF8B93A8), true) }
 
 @Composable
 fun RotaTheme(mode: ThemeMode, fontScale: Float, content: @Composable () -> Unit) {
     val sysDark = isSystemInDarkTheme()
     val pal = when {
-        mode == ThemeMode.OLED -> Pal(RC.Oled, Color(0xFF0D111C), Color(0xFF141A29), Color(0xFF1E2638), Color(0xFFF2F5FF), Color(0xFF8590AA), true)
-        mode == ThemeMode.NIGHT || (mode == ThemeMode.SYSTEM && sysDark) -> Pal(RC.Night, Color(0xFF121A30), Color(0xFF1A2440), Color(0xFF26324F), Color(0xFFF2F5FF), Color(0xFF8E9AB8), true)
-        else -> Pal(Color(0xFFF4F6FB), Color.White, Color(0xFFEDF1F9), Color(0xFFDDE3EF), Color(0xFF0E1428), Color(0xFF5F6B85), false)
+        mode == ThemeMode.OLED -> Pal(RC.Oled, Color(0xFF0E1118), Color(0xFF151923), Color(0xFF20252F), Color(0xFFEEF2FF), Color(0xFF858DA2), true)
+        mode == ThemeMode.NIGHT || (mode == ThemeMode.SYSTEM && sysDark) -> Pal(RC.Night, Color(0xFF141822), Color(0xFF1B2030), Color(0xFF262C3D), Color(0xFFEEF2FF), Color(0xFF8B93A8), true)
+        else -> Pal(Color(0xFFF6F4F1), Color.White, Color(0xFFF0ECE6), Color(0xFFE2DCD3), Color(0xFF0A0C11), Color(0xFF5F6474), false)
     }
-    val scheme = if (pal.dark) darkColorScheme(primary = RC.Blue, onPrimary = Color.White, background = pal.bg, surface = pal.surface, onSurface = pal.ink, onBackground = pal.ink,
+    val scheme = if (pal.dark) darkColorScheme(primary = RC.Blue, onPrimary = RC.OnAccent, background = pal.bg, surface = pal.surface, onSurface = pal.ink, onBackground = pal.ink,
         surfaceVariant = pal.surface2, onSurfaceVariant = pal.muted, outline = pal.line, error = RC.Red, surfaceContainerHigh = pal.surface2, surfaceContainer = pal.surface, surfaceContainerLow = pal.surface)
-    else lightColorScheme(primary = RC.Blue, onPrimary = Color.White, background = pal.bg, surface = pal.surface, onSurface = pal.ink, onBackground = pal.ink,
+    else lightColorScheme(primary = RC.Blue, onPrimary = RC.OnAccent, background = pal.bg, surface = pal.surface, onSurface = pal.ink, onBackground = pal.ink,
         surfaceVariant = pal.surface2, onSurfaceVariant = pal.muted, outline = pal.line, error = RC.Red, surfaceContainerHigh = pal.surface2, surfaceContainer = pal.surface, surfaceContainerLow = pal.surface)
     val d = LocalDensity.current
     CompositionLocalProvider(LocalPal provides pal, LocalDensity provides Density(d.density, d.fontScale * fontScale)) {
-        MaterialTheme(colorScheme = scheme, typography = Typography()) { CompositionLocalProvider(LocalContentColor provides pal.ink, content = content) }
+        MaterialTheme(colorScheme = scheme, typography = RotaType) { CompositionLocalProvider(LocalContentColor provides pal.ink, content = content) }
     }
 }
 
@@ -87,7 +92,7 @@ val Muted @Composable get() = LocalPal.current.muted
 @Composable
 fun RCard(modifier: Modifier = Modifier, accent: Color? = null, onClick: (() -> Unit)? = null, pad: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPal.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(14.dp)
     val bg = if (accent != null) Brush.linearGradient(listOf(accent.copy(alpha = if (p.dark) 0.22f else 0.14f), p.surface)) else Brush.linearGradient(listOf(p.surface, p.surface))
     Column(modifier.clip(shape).background(bg).border(1.dp, if (accent != null) accent.copy(alpha = 0.45f) else p.line, shape)
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(pad), content = content)
@@ -105,7 +110,7 @@ fun SectionHead(title: String, action: String? = null, onAction: (() -> Unit)? =
 fun ScreenHeader(title: String, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (back != null) IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Geri") } else Spacer(Modifier.width(12.dp))
-        Text(title, fontWeight = FontWeight.Bold, fontSize = if (back == null) 28.sp else 20.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, fontWeight = FontWeight.Bold, fontSize = if (back == null) 28.sp else 20.sp, fontFamily = InterDisplay, letterSpacing = if (back == null) (-0.5).sp else 0.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         actions()
     }
 }
@@ -113,10 +118,10 @@ fun ScreenHeader(title: String, back: (() -> Unit)? = null, actions: @Composable
 @Composable
 fun Pill(text: String, selected: Boolean, color: Color = RC.Blue, icon: ImageVector? = null, onClick: () -> Unit) {
     val p = LocalPal.current
-    Row(Modifier.clip(CircleShape).background(if (selected) color else p.surface2).border(1.dp, if (selected) color else p.line, CircleShape)
+    Row(Modifier.clip(RoundedCornerShape(8.dp)).background(if (selected) color else p.surface2).border(1.dp, if (selected) color else p.line, RoundedCornerShape(8.dp))
         .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) { Icon(icon, null, Modifier.size(16.dp), tint = if (selected) Color.White else p.muted); Spacer(Modifier.width(6.dp)) }
-        Text(text, color = if (selected) Color.White else p.ink, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        if (icon != null) { Icon(icon, null, Modifier.size(16.dp), tint = if (selected) RC.OnAccent else p.muted); Spacer(Modifier.width(6.dp)) }
+        Text(text, color = if (selected) RC.OnAccent else p.ink, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
     }
 }
 
@@ -171,8 +176,8 @@ fun Empty(icon: ImageVector, title: String, sub: String, action: String? = null,
 
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = RC.Blue, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 50.dp), shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White)) {
+    Button(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 50.dp), shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = RC.OnAccent)) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
         Text(text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
     }
@@ -180,7 +185,7 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier, icon: ImageVector
 
 @Composable
 fun GhostButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = RC.Blue, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 46.dp), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, color.copy(alpha = 0.6f))) {
+    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 46.dp), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, color.copy(alpha = 0.6f))) {
         if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = color); Spacer(Modifier.width(8.dp)) }
         Text(text, color = color, fontWeight = FontWeight.SemiBold)
     }
@@ -250,3 +255,21 @@ fun BarChart(values: List<Pair<String, Int>>, color: Color = RC.Blue, height: Dp
 }
 
 val Label = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp)
+
+// ============================ 2.0 yazı tipleri ============================
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun inter(w: Int, opsz: Float) = androidx.compose.ui.text.font.Font(com.rota.app.R.font.inter, FontWeight(w),
+    variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w), androidx.compose.ui.text.font.FontVariation.Setting("opsz", opsz)))
+/** Inter (gövde) ve Inter Display (başlık, opsz 32). */
+val Inter = androidx.compose.ui.text.font.FontFamily(inter(400, 14f), inter(500, 14f), inter(600, 14f), inter(700, 14f), inter(800, 14f), inter(900, 14f))
+val InterDisplay = androidx.compose.ui.text.font.FontFamily(inter(600, 32f), inter(700, 32f), inter(800, 32f), inter(900, 32f))
+val RotaType: Typography get() = Typography().let { t -> Typography(
+    displayLarge = t.displayLarge.copy(fontFamily = InterDisplay), displayMedium = t.displayMedium.copy(fontFamily = InterDisplay), displaySmall = t.displaySmall.copy(fontFamily = InterDisplay),
+    headlineLarge = t.headlineLarge.copy(fontFamily = InterDisplay), headlineMedium = t.headlineMedium.copy(fontFamily = InterDisplay), headlineSmall = t.headlineSmall.copy(fontFamily = InterDisplay),
+    titleLarge = t.titleLarge.copy(fontFamily = InterDisplay), titleMedium = t.titleMedium.copy(fontFamily = Inter), titleSmall = t.titleSmall.copy(fontFamily = Inter),
+    bodyLarge = t.bodyLarge.copy(fontFamily = Inter), bodyMedium = t.bodyMedium.copy(fontFamily = Inter), bodySmall = t.bodySmall.copy(fontFamily = Inter),
+    labelLarge = t.labelLarge.copy(fontFamily = Inter), labelMedium = t.labelMedium.copy(fontFamily = Inter), labelSmall = t.labelSmall.copy(fontFamily = Inter)) }
+
+/** Etiket stili: 7.5 pt BÜYÜK HARF karşılığı. */
+@Composable
+fun Cap(text: String, color: Color = Muted, modifier: Modifier = Modifier) = Text(text.uppercase(TR), color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, fontFamily = Inter, modifier = modifier)

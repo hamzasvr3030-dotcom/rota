@@ -9,11 +9,11 @@
         </LinearLayout>
         <TextView android:id="@+id/w_add" android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/widget_btn" android:gravity="center" android:text="+" android:textColor="#FFFFFFFF" android:textSize="22sp" android:contentDescription="Hızlı ekle" />
     </LinearLayout>
-    <ProgressBar android:id="@+id/w_bar" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="8dp" android:max="100" android:progressTint="#FF246BFF" android:progressBackgroundTint="#33FFFFFF" />
+    <ProgressBar android:id="@+id/w_bar" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="8dp" android:max="100" android:progressTint="#FFFF7A45" android:progressBackgroundTint="#33FFFFFF" />
     <TextView android:id="@+id/w_t1" style="@style/WRow" />
     <TextView android:id="@+id/w_t2" style="@style/WRow" />
     <TextView android:id="@+id/w_t3" style="@style/WRow" />
     <TextView android:id="@+id/w_t4" style="@style/WRow" />
     <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Bugün için açık görev yok ✓" android:textColor="#FF9AA4B8" android:textSize="13sp" />
-    <TextView android:id="@+id/w_book" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="#FF3D9BFF" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/w_book" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="#FFFBBF24" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
 </LinearLayout>

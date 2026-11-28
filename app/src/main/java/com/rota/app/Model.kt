@@ -46,6 +46,20 @@ data class Task(
     val doneAt: Long? = null,
     val created: Long = now(),
     val updated: Long = now(),
+    // 2.0
+    val goalId: String? = null,
+    /** 1 hafif · 2 orta · 3 zor (enerjiye göre öneri) */
+    val energy: Int = 2,
+    /** Eisenhower: null = öncelik/son tarihten türetilir */
+    val urgent: Boolean? = null,
+    val important: Boolean? = null,
+    /** Kanban sütunu: todo | doing (bitti = DONE durumu) */
+    val kanban: String = "todo",
+    val area: String = "",
+    /** akıllı zaman bloklamayla yerleştirildi */
+    val auto: Boolean = false,
+    /** dış kaynak: "nusha:<id>" vb. */
+    val source: String = "",
 )
 
 @Serializable
@@ -71,6 +85,11 @@ data class Habit(
     val goalId: String? = null,
     val created: Long = now(),
     val updated: Long = now(),
+    // 2.0
+    val emoji: String = "",
+    /** ayda kaç dondurma hakkı (esnek seri) */
+    val freezes: Int = 2,
+    val area: String = "",
 )
 
 @Serializable
@@ -95,7 +114,13 @@ data class Goal(
     val review: String = "",
     val created: Long = now(),
     val updated: Long = now(),
+    // 2.0 hedef ağacı
+    val parentId: String? = null,
+    val level: GoalLevel = GoalLevel.FREE,
+    val area: String = "",
 )
+
+enum class GoalLevel(val label: String) { YEAR("Yıllık"), QUARTER("Çeyrek"), MONTH("Aylık"), FREE("Serbest") }
 
 // ============================ Zaman ============================
 @Serializable
@@ -133,6 +158,9 @@ data class Book(
     val tags: List<String> = emptyList(),
     val created: Long = now(),
     val updated: Long = now(),
+    // 2.0 Notion iki yönlü eşitleme
+    val notionId: String = "",
+    val notionAt: Long = 0,
 ) {
     val percent: Int get() = if (pages > 0) (currentPage * 100 / pages).coerceIn(0, 100) else 0
     val remaining: Int get() = (pages - currentPage).coerceAtLeast(0)
@@ -176,6 +204,11 @@ data class MediaItem(
     val tags: List<String> = emptyList(),
     val created: Long = now(),
     val updated: Long = now(),
+    // 2.0 TMDB yayın takvimi
+    val tmdbId: Int = 0,
+    val nextAir: String = "",
+    val nextLabel: String = "",
+    val notifiedAir: String = "",
 ) {
     val totalEpisodes: Int get() = seasons.sumOf { it.episodes }
     val watchedEpisodes: Int get() = seasons.sumOf { it.watched.size }
@@ -223,7 +256,7 @@ data class Activity(val id: String = newId(), val at: Long = now(), val kind: St
 data class DayReview(val day: Long, val mood: Int = 0, val text: String = "", val at: Long = now())
 
 // ============================ Ayarlar ============================
-enum class ThemeMode(val label: String) { OLED("OLED siyahı"), NIGHT("Gece laciverti"), SYSTEM("Sistem") }
+enum class ThemeMode(val label: String) { OLED("OLED siyahı"), NIGHT("Gece"), SYSTEM("Sistem"), LIGHT("Açık") }
 
 @Serializable
 data class AppSettings(
@@ -254,7 +287,41 @@ data class AppSettings(
     val shelves: List<String> = listOf("Favoriler", "Klasikler"),
     val recentSearches: List<String> = emptyList(),
     val lastAutoBackup: Long = 0,
+    // 2.0
+    val dayStart: Int = 8 * 60,
+    val dayEnd: Int = 22 * 60,
+    val yearBookGoal: Int = 24,
+    val areas: List<String> = listOf("Okul", "Sağlık", "Sosyal", "Hobi", "Kulüp", "Dinlenme"),
+    /** kategori/etiket → yaşam alanı */
+    val areaOf: Map<String, String> = mapOf("Üniversite" to "Okul", "Ders" to "Okul", "okul" to "Okul", "Sağlık" to "Sağlık", "Kişisel" to "Dinlenme", "kulüp" to "Kulüp", "İş" to "Okul"),
+    val notionSync: Boolean = false,
+    val notionDs: String = "41f5f4de-b0f3-81ec-be5a-000ba76f8e80",
+    val notionLast: Long = 0,
+    val tmdbOn: Boolean = false,
+    val deepSeyir: Boolean = true,
+    val deepKadraj: Boolean = true,
+    val ambient: String = "",
+    val ambientVol: Float = 0.6f,
+    val ecoFollow: Boolean = true,
+    val ritualReminder: Int? = 8 * 60,
+    val reviewDay: Int = 7,
 )
+
+/** Sabah ritüeli: enerji ve günün 3 önemli işi. */
+@Serializable
+data class DayPlan(val day: Long, val energy: Int = 2, val top3: List<String> = emptyList(), val ritual: Boolean = false, val at: Long = now())
+
+/** Proje: Kanban panosu ve mini Gantt şeridi. */
+@Serializable
+data class Project(val id: String = newId(), val name: String, val desc: String = "", val color: Int = 0, val start: Long = today(), val end: Long? = null,
+    val milestones: List<ProjectMilestone> = emptyList(), val goalId: String? = null, val archived: Boolean = false, val created: Long = now())
+
+@Serializable
+data class ProjectMilestone(val id: String = newId(), val title: String, val day: Long, val done: Boolean = false)
+
+/** Haftalık inceleme sihirbazının kaydı. */
+@Serializable
+data class WeekReview(val week: Long, val wins: String = "", val lessons: String = "", val focus: List<String> = emptyList(), val score: Int = 0, val at: Long = now())
 
 /** Tüm veri: tek JSON dosyası (format sürümüyle). */
 @Serializable
@@ -280,6 +347,10 @@ data class RotaData(
     val reviews: List<DayReview> = emptyList(),
     val trash: List<TrashItem> = emptyList(),
     val settings: AppSettings = AppSettings(),
+    // 2.0
+    val dayPlans: List<DayPlan> = emptyList(),
+    val projects: List<Project> = emptyList(),
+    val weekReviews: List<WeekReview> = emptyList(),
 )
 
 /** Silinenler: 30 gün çöp kutusunda (geri alınabilir). */

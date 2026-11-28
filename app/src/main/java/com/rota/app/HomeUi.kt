@@ -80,7 +80,7 @@ fun HomeScreen() {
                 }
             }
         }
-        FloatingActionButton(onClick = { quick = true }, containerColor = RC.Blue, contentColor = Color.White, shape = CircleShape,
+        FloatingActionButton(onClick = { quick = true }, containerColor = RC.Blue, contentColor = RC.OnAccent, shape = CircleShape,
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)) { Icon(Icons.Rounded.Add, "Hızlı ekle") }
     }
     if (quick) QuickAddSheet { quick = false }

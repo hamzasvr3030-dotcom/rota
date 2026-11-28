@@ -9,6 +9,16 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
+    <queries>
+        <package android:name="com.seyir.ekran" />
+        <package android:name="com.perde.oynatici" />
+        <package android:name="com.iz.gunluk" />
+        <package android:name="com.nusha.okuyucu" />
+        <package android:name="com.kasa.merkez" />
+        <intent><action android:name="com.iz.action.DRAFT" /></intent>
+        <intent><action android:name="com.kasa.merkez.KIMLIK" /></intent>
+    </queries>
+
     <application
         android:name=".RotaApp"
         android:allowBackup="false"
@@ -42,6 +52,26 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
         </receiver>
+
+        <receiver android:name=".RitualReceiver" android:exported="false" />
+        <receiver android:name=".HabitWidget" android:exported="true" android:label="ROTA · Alışkanlıklar">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_habits_info" />
+        </receiver>
+        <receiver android:name=".FocusWidget" android:exported="true" android:label="ROTA · Odak">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_focus_info" />
+        </receiver>
+        <receiver android:name=".AddWidget" android:exported="true" android:label="ROTA · Hızlı ekle">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_add_info" />
+        </receiver>
+
+        <!-- ekosistem kapısı: çağıranın imzası kodda denetlenir -->
+        <provider android:name=".EcoProvider" android:authorities="com.rota.app.eco" android:exported="true" />
+        <!-- Kasa SDK: açılış testi ve veri köprüsü -->
+        <activity android:name="kasa.sdk.HealthActivity" android:exported="true" android:theme="@style/Theme.Rota.Clear" android:excludeFromRecents="true" android:noHistory="true" />
+        <provider android:name="kasa.sdk.KasaBridge" android:authorities="${applicationId}.kasa" android:exported="true" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

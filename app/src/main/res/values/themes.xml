@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="night">#FF0B1020</color>
+    <color name="night">#FF0A0C11</color>
     <string name="widget_desc">Bugünkü görevler, ilerleme, aktif kitap ve hızlı ekle</string>
     <style name="Theme.Rota" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/night</item>
@@ -15,5 +15,11 @@
         <item name="android:textSize">13sp</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
+    </style>
+    <style name="Theme.Rota.Clear" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
     </style>
 </resources>

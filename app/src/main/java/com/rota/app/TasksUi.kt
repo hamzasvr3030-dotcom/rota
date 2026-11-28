@@ -42,17 +42,18 @@ object TasksTab {
 fun TasksScreen() {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Görevler") {
-            IconButton(onClick = { Nav.go(Route.Calendar) }) { Icon(Icons.Rounded.CalendarMonth, "Takvim") }
+            IconButton(onClick = { Nav.go(Route.Kanban()) }) { Icon(Icons.Rounded.ViewKanban, "Kanban") }
+            IconButton(onClick = { Nav.go(Route.Eisen) }) { Icon(Icons.Rounded.GridView, "Eisenhower") }
             IconButton(onClick = { Nav.go(Route.Focus()) }) { Icon(Icons.Rounded.Timer, "Odak") }
             FilledIconButton(onClick = {
                 when (TasksTab.mode) { 0 -> Nav.go(Route.TaskEdit(date = if (TasksTab.view == TaskView.PENDING) null else today())); 1 -> Nav.go(Route.HabitEdit()); else -> Nav.go(Route.GoalEdit()) }
-            }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = RC.Blue)) { Icon(Icons.Rounded.Add, "Ekle", tint = Color.White) }
+            }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = RC.Blue)) { Icon(Icons.Rounded.Add, "Ekle", tint = RC.OnAccent) }
             Spacer(Modifier.width(8.dp))
         }
         Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(LocalPal.current.surface2).padding(4.dp)) {
             listOf("Görevler", "Alışkanlıklar", "Hedefler").forEachIndexed { i, l ->
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (TasksTab.mode == i) RC.Blue else Color.Transparent).clickable { TasksTab.mode = i }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                    Text(l, color = if (TasksTab.mode == i) Color.White else Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(l, color = if (TasksTab.mode == i) RC.OnAccent else Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
             }
         }
@@ -123,7 +124,7 @@ private fun TaskList() {
         item {
             RCard(Modifier.fillMaxWidth().padding(top = 8.dp), onClick = { Nav.go(Route.TaskEdit(date = if (TasksTab.view == TaskView.PENDING) null else today())) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(RC.Blue), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, null, tint = Color.White) }
+                    Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(RC.Blue), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, null, tint = RC.OnAccent) }
                     Text("Yeni Görev Ekle", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 12.dp).weight(1f))
                     Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
                 }
@@ -543,10 +544,14 @@ fun HabitDetailScreen(id: String) {
         LazyColumn(contentPadding = PaddingValues(20.dp)) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatTile("${Store.streak(id)}", "Seri", Icons.Rounded.LocalFireDepartment, RC.Orange, Modifier.weight(1f))
-                    StatTile("${Store.bestStreak(id)}", "En iyi seri", Icons.Rounded.EmojiEvents, RC.Yellow, Modifier.weight(1f))
+                    StatTile("${Habits.streak(h, Store.data.habitLogs).value}", "Seri", Icons.Rounded.LocalFireDepartment, RC.Orange, Modifier.weight(1f))
+                    StatTile("${Habits.streak(h, Store.data.habitLogs).best}", "En iyi seri", Icons.Rounded.EmojiEvents, RC.Yellow, Modifier.weight(1f))
                     StatTile("%${(rate30 * 100).toInt()}", "Son 30 gün", Icons.Rounded.Insights, c, Modifier.weight(1f))
                 }
+                val si = Habits.streak(h, Store.data.habitLogs)
+                Text("Esnek seri: ${si.value} ${si.unit}" + if (h.freq == HabitFreq.DAILY) " · bu ay ${si.freezesLeft} dondurma hakkı kaldı" else " · haftada ${h.perWeek} hedefi", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+                SectionHead("20 haftalık geçmiş")
+                HeatMap(h, c)
                 SectionHead("Bugün")
                 RCard(Modifier.fillMaxWidth(), pad = 4.dp) { HabitRow(h, today()) }
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -611,7 +616,7 @@ private fun GoalList() {
     if (goals.isEmpty()) { Empty(Icons.Rounded.Flag, "Hedef yok", "Ölçülebilir bir sonuç belirle: \"Bu yıl 24 kitap\", \"Dönem projesini bitir\"…", "Hedef ekle") { Nav.go(Route.GoalEdit()) }; return }
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 90.dp)) {
         items(goals, key = { it.id }) { g ->
-            val pr = Store.goalProgress(g)
+            val pr = GoalTree.progress(g, Store.data)
             RCard(Modifier.fillMaxWidth().padding(vertical = 5.dp), accent = if (g.done) RC.Green else RC.Orange, onClick = { Nav.go(Route.GoalDetail(g.id)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Ring(pr, 52.dp, 6.dp, if (g.done) RC.Green else RC.Orange, RC.Yellow) { Text("%${(pr * 100).toInt()}", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
@@ -676,8 +681,9 @@ fun GoalDetailScreen(id: String) {
     val g = Store.data.goals.firstOrNull { it.id == id } ?: return Missing("Hedef")
     var del by remember { mutableStateOf(false) }
     var review by remember(g.id) { mutableStateOf(g.review) }
-    val pr = Store.goalProgress(g)
-    val tasks = Store.data.tasks.filter { it.project == g.title && it.status != TaskStatus.ARCHIVED }
+    val pr = GoalTree.progress(g, Store.data)
+    val tasks = Store.data.tasks.filter { (it.goalId == g.id || (it.goalId == null && it.project == g.title)) && it.status != TaskStatus.ARCHIVED }
+    val kids = GoalTree.children(g, Store.data.goals)
     val habits = Store.data.habits.filter { it.goalId == g.id }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Hedef", back = { Nav.back() }) {
@@ -710,6 +716,15 @@ fun GoalDetailScreen(id: String) {
                             Checkbox(m.done, null); Text(m.title, color = if (m.done) Muted else Ink)
                         }
                     }
+                }
+                if (kids.isNotEmpty() || g.level != GoalLevel.MONTH) {
+                    SectionHead("Alt hedefler", "Hedef ağacı") { Nav.go(Route.GoalTree) }
+                    if (kids.isEmpty()) Text("Bu hedefi çeyrek ve aylık hedeflere bölmek için Hedef ağacını aç.", color = Muted, fontSize = 13.sp)
+                    kids.forEach { k -> val kp = GoalTree.progress(k, Store.data)
+                        RCard(Modifier.fillMaxWidth().padding(vertical = 3.dp), onClick = { Nav.go(Route.GoalDetail(k.id)) }) {
+                            Row(verticalAlignment = Alignment.CenterVertically) { Text(k.level.label, color = RC.Blue, fontSize = 12.sp, modifier = Modifier.width(56.dp)); Text(k.title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold); Text("%${(kp * 100).toInt()}", fontWeight = FontWeight.Bold) }
+                            Bar(kp, RC.Blue, Modifier.padding(top = 6.dp))
+                        } }
                 }
                 SectionHead("Bağlı görevler", "Görev ekle") { Nav.go(Route.TaskEdit(date = today())) }
                 if (tasks.isEmpty()) Text("Görev eklerken proje olarak \"${g.title}\" seç.", color = Muted, fontSize = 13.sp)

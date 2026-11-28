@@ -83,6 +83,27 @@ fun LibraryScreen() {
         if (d.books.isEmpty()) { Empty(Icons.AutoMirrored_MenuBook, "Kitaplığın boş", "Okuduğun ya da okumak istediğin ilk kitabı ekle.", "Kitap ekle") { Nav.go(Route.BookEdit()) }; return@Column }
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (LibState.filter == LibFilter.ALL && LibState.q.isBlank()) item(span = { GridItemSpan(maxLineSpan) }) {
+                val ch = Reading.challenge(d.books, d.settings.yearBookGoal)
+                RCard(Modifier.fillMaxWidth(), accent = RC.Blue) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Cap("${java.time.LocalDate.now().year} okuma hedefi", RC.Blue)
+                            Text("${ch.done}/${ch.goal}", fontFamily = InterDisplay, fontWeight = FontWeight.Black, fontSize = 28.sp)
+                            Text(when { ch.diff > 0 -> "Hedefin ${ch.diff} kitap önündesin"; ch.diff < 0 -> "Hedefin ${-ch.diff} kitap gerisindesin · haftada ${"%.1f".format(ch.perWeek).replace(',', '.').removeSuffix(".0").replace('.', ',')} kitap yetiyor"; else -> "Tam hedef çizgisindesin" }, color = Muted, fontSize = 13.sp)
+                        }
+                        Ring(ch.done.toFloat() / ch.goal.coerceAtLeast(1), 58.dp, 6.dp, RC.Blue, RC.Amber) { Text("%${ch.done * 100 / ch.goal.coerceAtLeast(1)}", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                    }
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Pill("Hedef −", false) { Store.settings { it.copy(yearBookGoal = (it.yearBookGoal - 1).coerceAtLeast(1)) } }
+                        Pill("Hedef +", false) { Store.settings { it.copy(yearBookGoal = it.yearBookGoal + 1) } }
+                        Spacer(Modifier.weight(1f))
+                        Text("Alıntılar ›", color = RC.Blue, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { Nav.go(Route.Quotes) })
+                    }
+                    val notion = d.books.count { it.shelf == "Notion" || it.notionId.isNotBlank() }
+                    if (notion > 0) Text("NOTION RAFI · $notion kitap" + if (d.settings.notionSync) " · iki yönlü eşitleniyor" else "", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 8.dp).clickable { Nav.go(Route.Connect) })
+                }
+            }
             val goal = d.settings.dailyPageGoal
             if (goal > 0 && LibState.filter == LibFilter.ALL && LibState.q.isBlank()) item(span = { GridItemSpan(maxLineSpan) }) {
                 val pages = Store.pagesOn(today())
@@ -232,6 +253,7 @@ fun BookDetailScreen(id: String) {
                     if (b.pages > 0) Text("${b.remaining} / ${b.pages}", fontWeight = FontWeight.SemiBold)
                 }
                 val sp = sessions.sumOf { it.pages }; val sm = sessions.sumOf { it.minutes }
+                Reading.finishDay(b, d.sessions)?.let { fd -> val x = java.time.LocalDate.ofEpochDay(fd); Text("Bu hızla ${x.dayOfMonth} ${Fmt.month(x.monthValue)} tarihinde bitirirsin", color = RC.Blue, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp)) }
                 if (sm > 0 && b.remaining > 0) Text("Bu hızla (${sp * 60 / sm} sayfa/sa) kalan yaklaşık ${Fmt.dur(b.remaining * sm / sp.coerceAtLeast(1))}", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GhostButton("Sayfa gir", Modifier.weight(1f), Icons.Rounded.Edit, RC.BookBlue) { pageDlg = true }

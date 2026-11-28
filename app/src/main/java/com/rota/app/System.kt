@@ -47,7 +47,13 @@ import java.time.ZoneId
 lateinit var appCtx: Context
 
 class RotaApp : Application() {
-    override fun onCreate() { super.onCreate(); appCtx = this; Store.init(this) }
+    override fun onCreate() {
+        super.onCreate(); appCtx = this; Store.init(this)
+        kasa.sdk.KasaSdk.init(this,
+            backup = { out -> Store.writeNow(); out.write(Store.exportJson().toByteArray()) },
+            restore = { inp -> Store.replaceAll(RJson.decodeFromString(RotaData.serializer(), inp.readBytes().decodeToString())) })
+        runCatching { EcoWorker.schedule(this); Ritual.schedule(this) }
+    }
 }
 
 // ============================ Paylaşım ============================
@@ -133,7 +139,7 @@ object Reminders {
             .setContentTitle(if (hide) "ROTA" else title).setContentText(if (hide) "Hatırlatman var" else text)
             .setVisibility(if (hide) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(NotificationCompat.Builder(ctx, ch).setSmallIcon(R.drawable.ic_notif).setContentTitle("ROTA").setContentText("Hatırlatman var").build())
-            .setContentIntent(p).setAutoCancel(true).setColor(0xFF246BFF.toInt()).build()
+            .setContentIntent(p).setAutoCancel(true).setColor(0xFFFF7A45.toInt()).build()
         runCatching { NotificationManagerCompat.from(ctx).notify(id, n) }
     }
 }

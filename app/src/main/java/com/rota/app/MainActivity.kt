@@ -70,6 +70,19 @@ sealed interface Route {
     data object ActivityFeed : Route
     data object Trash : Route
     data object Templates : Route
+    // 2.0
+    data object Ritual : Route
+    data object MonthCal : Route
+    data class Kanban(val project: String? = null) : Route
+    data object Eisen : Route
+    data object Projects : Route
+    data class ProjectDetail(val id: String) : Route
+    data object GoalTree : Route
+    data object Growth : Route
+    data object WeekReview : Route
+    data object Quotes : Route
+    data object Story : Route
+    data object Connect : Route
 }
 
 object Nav {
@@ -109,10 +122,11 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         Store.init(this)
         locked = Store.s.lock
+        EcoTheme.load(this)
         handle(intent)
         setContent {
             val s = Store.data.settings
-            RotaTheme(s.theme, s.fontScale) {
+            RotaTheme(EcoTheme.mode ?: s.theme, s.fontScale) {
                 val p = LocalPal.current
                 Box(Modifier.fillMaxSize().background(p.bg)) {
                     when {
@@ -141,16 +155,18 @@ class MainActivity : FragmentActivity() {
     private fun handle(i: Intent?) {
         when (i?.getStringExtra("go")) {
             "task" -> i.getStringExtra("id")?.let { Nav.tab(Route.Tasks); Nav.go(Route.TaskDetail(it)) }
-            "add" -> Nav.go(Route.TaskEdit(date = today()))
             "tasks" -> Nav.tab(Route.Tasks)
             "book" -> i.getStringExtra("id")?.let { Nav.tab(Route.Library); Nav.go(Route.BookDetail(it)) }
+            "add" -> QuickState.open = true
             "library" -> Nav.tab(Route.Library)
             "habit" -> i.getStringExtra("id")?.let { Nav.go(Route.HabitDetail(it)) }
             "dayend" -> Nav.go(Route.DayEnd)
-            "media" -> i.getStringExtra("id")?.let { Nav.tab(Route.Watch); Nav.go(Route.MediaDetail(it)) }
+            "media" -> i.getStringExtra("id")?.let { Nav.tab(Route.Profile); Nav.go(Route.Watch); Nav.go(Route.MediaDetail(it)) }
             "focus" -> Nav.go(Route.Focus())
-            "media" -> i.getStringExtra("id")?.let { Nav.tab(Route.Watch); Nav.go(Route.MediaDetail(it)) }
-            "focus" -> Nav.go(Route.Focus())
+            "ritual" -> Nav.go(Route.Ritual)
+            "growth" -> Nav.go(Route.Growth)
+            "quick" -> { Nav.tab(Route.Home); QuickState.open = true }
+            "review" -> Nav.go(Route.WeekReview)
         }
     }
 
@@ -169,8 +185,11 @@ class MainActivity : FragmentActivity() {
         Backup.autoBackupIfDue(this)
     }
 
+    private val kimlik = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == RESULT_OK) locked = false }
+
     fun authenticate() {
         if (!locked) return
+        if (kasa.sdk.KasaSdk.sharedLock(this)) { Lock.suppress = true; runCatching { kimlik.launch(kasa.sdk.KasaSdk.kimlikIntent()) }.onSuccess { return } }
         val bm = BiometricManager.from(this)
         val auth = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
         if (bm.canAuthenticate(auth) != BiometricManager.BIOMETRIC_SUCCESS) { locked = false; return }
@@ -253,11 +272,11 @@ private fun Feature(icon: ImageVector, c: Color, t: String, s: String) {
 }
 
 private val tabs = listOf(
-    Triple(Route.Home as Route, "Ana Sayfa", Icons.Rounded.Home),
+    Triple(Route.Home as Route, "Bugün", Icons.Rounded.WbSunny),
     Triple(Route.Tasks as Route, "Görevler", Icons.Rounded.TaskAlt),
+    Triple(Route.Calendar as Route, "Takvim", Icons.Rounded.CalendarMonth),
     Triple(Route.Library as Route, "Kitaplık", Icons.AutoMirrored_MenuBook),
-    Triple(Route.Watch as Route, "İzleme", Icons.Rounded.PlayCircle),
-    Triple(Route.Profile as Route, "Profil", Icons.Rounded.Person),
+    Triple(Route.Profile as Route, "Daha", Icons.Rounded.GridView),
 )
 
 @Composable
@@ -278,9 +297,10 @@ fun AppShell() {
                 }
             }
         }, contentWindowInsets = WindowInsets(0)) { pad ->
+        if (QuickState.open) QuickNlpSheet { QuickState.open = false }
         Box(Modifier.fillMaxSize().padding(pad)) {
             val reduce = Store.s.reduceMotion
-            AnimatedContent(cur, transitionSpec = { if (reduce) fadeIn(androidx.compose.animation.core.snap()) togetherWith fadeOut(androidx.compose.animation.core.snap()) else fadeIn() togetherWith fadeOut() }, label = "nav") { r ->
+            AnimatedContent(cur, transitionSpec = { if (reduce) fadeIn(androidx.compose.animation.core.snap()) togetherWith fadeOut(androidx.compose.animation.core.snap()) else fadeIn(androidx.compose.animation.core.tween(220)) togetherWith fadeOut(androidx.compose.animation.core.tween(220)) }, label = "nav") { r ->
                 Screen(r)
             }
         }
@@ -290,7 +310,7 @@ fun AppShell() {
 @Composable
 fun Screen(r: Route) {
     when (r) {
-        Route.Home -> HomeScreen()
+        Route.Home -> TodayScreen()
         Route.Tasks -> TasksScreen()
         Route.Library -> LibraryScreen()
         Route.Watch -> WatchScreen()
@@ -310,7 +330,7 @@ fun Screen(r: Route) {
         is Route.NoteEdit -> NoteEditScreen(r.id, r.link)
         is Route.Search -> SearchScreen(r.tag)
         Route.Stats -> StatsScreen()
-        Route.Calendar -> CalendarScreen()
+        Route.Calendar -> PlanScreen()
         is Route.Focus -> FocusScreen(r.taskId)
         Route.DayEnd -> DayEndScreen()
         Route.Settings -> SettingsScreen()
@@ -321,6 +341,18 @@ fun Screen(r: Route) {
         Route.ActivityFeed -> ActivityScreen()
         Route.Trash -> TrashScreen()
         Route.Templates -> TemplatesScreen()
+        Route.Ritual -> RitualScreen()
+        Route.MonthCal -> CalendarScreen()
+        is Route.Kanban -> KanbanScreen(r.project)
+        Route.Eisen -> EisenScreen()
+        Route.Projects -> ProjectsScreen()
+        is Route.ProjectDetail -> ProjectDetailScreen(r.id)
+        Route.GoalTree -> GoalTreeScreen()
+        Route.Growth -> GrowthScreen()
+        Route.WeekReview -> WeekReviewScreen()
+        Route.Quotes -> QuotesScreen()
+        Route.Story -> StoryScreen()
+        Route.Connect -> ConnectScreen()
     }
 }
 
@@ -334,3 +366,17 @@ fun Missing(what: String) {
 }
 
 val Icons.AutoMirrored_MenuBook: ImageVector get() = Icons.AutoMirrored.Rounded.MenuBook
+
+object QuickState { var open by mutableStateOf(false) }
+
+/** Kasa ekosistem teması: Kasa'da açıksa mod ve vurgu rengi oradan gelir. */
+object EcoTheme {
+    var mode by mutableStateOf<ThemeMode?>(null)
+    fun load(ctx: android.content.Context) {
+        if (!Store.s.ecoFollow) { mode = null; RC.accent = RC.Default; return }
+        val t = runCatching { kasa.sdk.KasaSdk.theme(ctx) }.getOrNull()
+        if (t == null) { mode = null; RC.accent = RC.Default; return }
+        mode = when (t.mode) { "dark" -> ThemeMode.NIGHT; "light" -> ThemeMode.LIGHT; else -> ThemeMode.SYSTEM }
+        RC.accent = if (t.accent != 0L) androidx.compose.ui.graphics.Color(t.accent) else RC.Default
+    }
+}

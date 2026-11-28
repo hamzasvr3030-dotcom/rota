@@ -41,7 +41,7 @@ fun ProfileScreen() {
     val ctx = LocalContext.current
     val all = Stats.compute(Period.ALL)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ScreenHeader("Profil")
+        ScreenHeader("Daha")
         RCard(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), accent = RC.Blue) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(64.dp).clip(CircleShape).background(Brush.linearGradient(listOf(RC.Blue, RC.Purple))), contentAlignment = Alignment.Center) {
@@ -59,6 +59,18 @@ fun ProfileScreen() {
                 StatTile("${d.books.count { it.status == BookStatus.DONE }}", "Kitap", Icons.AutoMirrored_MenuBook, RC.BookBlue, Modifier.weight(1f))
                 StatTile("${d.media.count { it.status == MediaStatus.WATCHED }}", "Yapım", Icons.Rounded.Movie, RC.Purple, Modifier.weight(1f))
             }
+        }
+        Group("Rota 2.0") {
+            Row2(Icons.Rounded.RateReview, "Haftalık inceleme", "5 adımda geçen hafta ve gelecek hafta planı", RC.Blue) { Nav.go(Route.WeekReview) }
+            Row2(Icons.Rounded.ViewKanban, "Kanban panosu", "Proje başına Yapılacak / Sürüyor / Bitti", RC.Amber) { Nav.go(Route.Kanban()) }
+            Row2(Icons.Rounded.GridView, "Eisenhower matrisi", "Acil–önemli dörtlüsü", RC.Red) { Nav.go(Route.Eisen) }
+            Row2(Icons.Rounded.FolderOpen, "Projeler", "İlerleme, kilometre taşları, mini Gantt", RC.BookBlue) { Nav.go(Route.Projects) }
+            Row2(Icons.Rounded.AccountTree, "Hedef ağacı", "Yıllık → çeyrek → aylık", RC.Green) { Nav.go(Route.GoalTree) }
+            Row2(Icons.Rounded.Insights, "Alışkanlıklar ve yaşam dengesi", "Isı haritası, esnek seriler, denge radarı", RC.Purple) { Nav.go(Route.Growth) }
+            Row2(Icons.Rounded.FormatQuote, "Alıntı duvarı", "${d.bookNotes.count { it.quote }} alıntı · günün alıntısı", RC.Amber) { Nav.go(Route.Quotes) }
+            Row2(Icons.Rounded.PlayCircle, "İzleme listesi", "${d.media.size} yapım · yeni bölüm takvimi", RC.Pink) { Nav.go(Route.Watch) }
+            Row2(Icons.Rounded.AutoAwesome, "Ayın Rotası", "Paylaşılabilir aylık story", RC.Blue) { Nav.go(Route.Story) }
+            Row2(Icons.Rounded.Hub, "Ekosistem ve eşitleme", "Notion, TMDB, Seyir, Kadraj, Nüsha, İz", RC.Green) { Nav.go(Route.Connect) }
         }
         Group("Takip") {
             Row2(Icons.Rounded.BarChart, "İstatistikler", "Gün, hafta, ay, yıl ve Ayın Rotası") { Nav.go(Route.Stats) }
@@ -295,9 +307,9 @@ fun CalendarScreen() {
                                 val day = ws + i; val ld = LocalDate.ofEpochDay(day)
                                 val n = d.tasks.count { it.date == day && it.status != TaskStatus.ARCHIVED }
                                 Column(Modifier.clip(RoundedCornerShape(14.dp)).background(if (day == sel) RC.Blue else Color.Transparent).clickable { sel = day }.padding(horizontal = 8.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(Fmt.dow(ld, true), fontSize = 12.sp, color = if (day == sel) Color.White else Muted)
-                                    Text("${ld.dayOfMonth}", fontWeight = FontWeight.Bold, color = if (day == sel) Color.White else Ink)
-                                    Text(if (n > 0) "$n" else "·", fontSize = 11.sp, color = if (day == sel) Color.White else RC.Orange)
+                                    Text(Fmt.dow(ld, true), fontSize = 12.sp, color = if (day == sel) RC.OnAccent else Muted)
+                                    Text("${ld.dayOfMonth}", fontWeight = FontWeight.Bold, color = if (day == sel) RC.OnAccent else Ink)
+                                    Text(if (n > 0) "$n" else "·", fontSize = 11.sp, color = if (day == sel) RC.OnAccent else RC.Orange)
                                 }
                             }
                         }
@@ -417,6 +429,7 @@ fun FocusScreen(taskIdIn: String?) {
         val mins = ((System.currentTimeMillis() - FocusState.startedAt) / 60_000).toInt().coerceAtLeast(1)
         if (FocusState.phase == "focus") Store.addFocus(FocusSession(taskId = FocusState.taskId, start = FocusState.startedAt, minutes = mins.coerceAtMost(FocusState.planned), planned = FocusState.planned))
         FocusAlarm.cancel(ctx)
+        if (FocusState.phase == "focus") Deep.end(ctx)
         FocusState.endAt = 0; FocusState.paused = 0
         FocusState.phase = if (FocusState.phase == "focus") "break" else "focus"
         if (FocusState.phase == "focus") FocusState.round++
@@ -442,6 +455,7 @@ fun FocusScreen(taskIdIn: String?) {
                 if (FocusState.paused == 0L) FocusState.startedAt = System.currentTimeMillis()
                 FocusState.endAt = System.currentTimeMillis() + ms; FocusState.paused = 0
                 FocusAlarm.set(ctx, FocusState.endAt, FocusState.phase == "focus")
+                if (FocusState.phase == "focus") Deep.start(ctx, (ms / 60_000).toInt(), FocusState.taskId?.let { Store.task(it)?.title })
             }
             if (running || FocusState.paused > 0) GhostButton(if (FocusState.phase == "focus") "Bitir" else "Molayı geç", Modifier.weight(1f), Icons.Rounded.Stop, RC.Red) { finishPhase() }
         }
@@ -452,6 +466,11 @@ fun FocusScreen(taskIdIn: String?) {
                 FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { open.forEach { t -> Pill(t.title.take(24), false, c) { FocusState.taskId = t.id } } }
             }
         }
+        Text("Ortam sesi", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 18.dp))
+        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { Ambient.kinds.forEach { (k, l) -> Pill(l, Ambient.playing == k, c) { Ambient.toggle(k) } } }
+        if (Ambient.playing.isNotBlank()) Slider(Store.s.ambientVol, { v -> Store.settings { it.copy(ambientVol = v) } }, Modifier.padding(horizontal = 40.dp), colors = SliderDefaults.colors(thumbColor = c, activeTrackColor = c))
+        val deep = listOfNotNull(if (Store.s.deepSeyir && Pk.installed(ctx, Pk.SEYIR)) "Seyir dikkat dağıtıcıları kapatır" else null, if (Store.s.deepKadraj && Pk.installed(ctx, Pk.KADRAJ)) "Kadraj odak listesini çalar" else null)
+        if (deep.isNotEmpty()) Text("Derin odak: " + deep.joinToString(" · "), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
         val todayMin = Store.data.focus.filter { Fmt.dayOf(it.start) == today() && it.kind == "focus" }.sumOf { it.minutes }
         Text("Bugün toplam odak: ${Fmt.dur(todayMin)}", color = Muted, modifier = Modifier.padding(16.dp))
     }
@@ -509,6 +528,10 @@ fun DayEndScreen() {
         PrimaryButton("Günü kapat", Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding(), Icons.Rounded.NightsStay, RC.Purple) {
             Store.saveReview(DayReview(t, mood, text.trim())); Snack.show("İyi geceler 🌙"); Nav.back()
         }
+        val ctxIz = LocalContext.current
+        TextButton(onClick = { Store.saveReview(DayReview(t, mood, text.trim())); Eco.sendToIz(ctxIz, mood) }, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)) {
+            Text(if (Eco.izReady(ctxIz)) "İz'e girdi taslağı olarak gönder" else "Günün özetini paylaş", color = RC.Pink)
+        }
     }
 }
 
@@ -533,6 +556,7 @@ fun SettingsScreen() {
                     }
                 }
                 Toggle("Azaltılmış hareket", "Geçiş animasyonlarını kapatır, pil dostu", s.reduceMotion) { v -> Store.settings { it.copy(reduceMotion = v) } }
+                Toggle("Ekosistem temasını izle", "Kasa'da ortak tema açıksa mod ve vurgu rengi oradan gelir", s.ecoFollow) { v -> Store.settings { it.copy(ecoFollow = v) }; EcoTheme.load(ctx) }
                 Toggle("Sade ana sayfa", "Sadece ilerleme, rota ve devam et", s.minimalHome) { v -> Store.settings { it.copy(minimalHome = v) } }
                 Row2(Icons.Rounded.Dashboard, "Ana sayfa kartları", "Sırala ve gizle") { cardsDlg = true }
                 Field(s.name, { v -> Store.settings { it.copy(name = v.take(30)) } }, "Adın", Modifier.padding(14.dp))

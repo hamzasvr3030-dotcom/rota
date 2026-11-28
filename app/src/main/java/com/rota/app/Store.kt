@@ -239,14 +239,7 @@ object Store {
         d.copy(goals = d.goals - g, trash = d.trash + TrashItem(kind = LinkKind.GOAL, title = g.title, json = RJson.encodeToString(Goal.serializer(), g)))
     }
     /** Hedef ilerlemesi: ölçüt varsa current/target; yoksa kilometre taşları + bağlı görevler. */
-    fun goalProgress(g: Goal): Float {
-        if (g.done) return 1f
-        if (g.target > 0) return (g.current / g.target).toFloat().coerceIn(0f, 1f)
-        val linked = data.tasks.filter { t -> t.project == g.title }
-        val total = g.milestones.size + linked.size
-        if (total == 0) return 0f
-        return (g.milestones.count { it.done } + linked.count { it.status == TaskStatus.DONE }).toFloat() / total
-    }
+    fun goalProgress(g: Goal): Float = GoalTree.progress(g, data)
 
     // ============================ Kitaplık ============================
     fun book(id: String) = data.books.firstOrNull { it.id == id }
