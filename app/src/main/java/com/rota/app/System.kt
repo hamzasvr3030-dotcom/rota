@@ -206,7 +206,7 @@ class RotaWidget : AppWidgetProvider() {
             val p = Stats.progress()
             val t = today()
             val tasks = Store.data.tasks.filter { it.status == TaskStatus.OPEN && it.date != null && it.date <= t }.sortedWith(compareBy<Task> { it.time ?: Int.MAX_VALUE }.thenBy { it.priority.ordinal }).take(4)
-            v.setTextViewText(R.id.w_title, "Bugün · " + Fmt.day(t))
+            v.setTextViewText(R.id.w_title, Fmt.date(t).let { "Bugün · ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("tr"))} ${Fmt.dow(it)}" })
             v.setTextViewText(R.id.w_progress, if (p.tasksTotal > 0) "${p.tasksDone}/${p.tasksTotal} görev" else "Görev yok")
             v.setProgressBar(R.id.w_bar, 100, if (p.tasksTotal > 0) p.tasksDone * 100 / p.tasksTotal else 0, false)
             val rows = listOf(R.id.w_t1, R.id.w_t2, R.id.w_t3, R.id.w_t4)
@@ -248,6 +248,13 @@ object Updater {
 
     suspend fun check(): Rel? = withContext(Dispatchers.IO) {
         lastError = null
+        // Kasa kuruluysa GitHub'a gitme: Kasa zaten denetliyor ve güncelleme bildirimi atıyor.
+        kasa.sdk.KasaSdk.appContext()?.let { kasa.sdk.KasaSdk.latest(it) }?.let { k ->
+            if (!k.known) { lastError = "Kasa henüz denetlemedi — Kasa'yı açınca güncellemeler görünür"; return@withContext null }
+            if (k.version.isBlank()) return@withContext null
+            if (k.url.isBlank()) { lastError = "Bu sürüm Kasa'dan kurulur"; return@withContext null }
+            return@withContext Rel(k.version, k.notes, k.url, k.size)
+        }
         try {
             val c = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection
             c.setRequestProperty("Accept", "application/vnd.github+json"); c.setRequestProperty("User-Agent", "Rota-Android")

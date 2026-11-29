@@ -55,7 +55,8 @@ fun HomeScreen() {
                             IconButton(onClick = { Nav.go(Route.Calendar) }) { Icon(Icons.Rounded.CalendarMonth, "Takvim") }
                         }
                         Spacer(Modifier.height(10.dp))
-                        Text(if (s.name.isNotBlank()) "$hello, ${s.name}!" else "$hello!", fontWeight = FontWeight.Bold, fontSize = 26.sp)
+                        val who = s.name.ifBlank { kasa.sdk.rememberUserName().orEmpty() }
+                        Text(if (who.isNotBlank()) "$hello, $who!" else "$hello!", fontWeight = FontWeight.Bold, fontSize = 26.sp)
                         Text(Fmt.longDay(t) + " · " + routeLine(prog), color = Muted, fontSize = 14.sp)
                     }
                 }

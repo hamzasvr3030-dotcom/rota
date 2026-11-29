@@ -529,7 +529,7 @@ class HabitWidget : AppWidgetProvider() {
         val ids2 = listOf(R.id.wh_1, R.id.wh_2, R.id.wh_3, R.id.wh_4)
         ids2.forEachIndexed { i, id ->
             val h = hs.getOrNull(i)
-            if (h == null) v.setTextViewText(id, "") else {
+            if (h == null) v.setTextViewText(id, if (i == 0 && hs.isEmpty()) "Henüz alışkanlık yok — dokun ve ekle" else "") else {
                 val week = (t - 6..t).joinToString("") { day -> if (d.habitLogs.any { it.habitId == h.id && it.day == day && it.mark != HabitMark.SKIPPED }) "■" else "□" }
                 v.setTextViewText(id, "${h.emoji.ifBlank { "•" }} ${h.name.take(14)}  $week  ${Habits.streak(h, d.habitLogs).value}🔥")
             }
