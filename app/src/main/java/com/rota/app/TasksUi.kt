@@ -502,6 +502,12 @@ fun HabitEditScreen(id: String?) {
                 SmallLabel("Haftada kaç gün")
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { (1..6).forEach { n -> Pill("$n", h.perWeek == n) { h = h.copy(perWeek = n) } } }
             }
+            SmallLabel("Otomatik işaretleme")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Pill("Elle", h.auto.isEmpty()) { h = h.copy(auto = "") }
+                Pill("👣 Seyir adımları", h.auto == "steps", RC.Green) { h = h.copy(auto = "steps", unit = "adım", target = if (h.target < 100) 8000.0 else h.target) }
+            }
+            if (h.auto == "steps") Text("Seyir'deki adım sayın hedef miktarına ulaşınca bu alışkanlık kendiliğinden işaretlenir.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             SmallLabel("Hedef miktarı")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(fmtNum(h.target), { h = h.copy(target = it.replace(',', '.').toDoubleOrNull() ?: h.target) }, "Miktar", Modifier.weight(1f), number = true)

@@ -175,6 +175,7 @@ class MainActivity : FragmentActivity() {
         if (Store.s.lock && stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > 60_000 && !Lock.suppress) locked = true
         Lock.suppress = false
         if (locked) window.decorView.post { authenticate() }
+        Thread { runCatching { StepSync.run(applicationContext) } }.start()
     }
 
     override fun onStop() {

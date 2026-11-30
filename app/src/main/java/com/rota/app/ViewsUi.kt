@@ -52,7 +52,7 @@ import kotlin.math.sin
 class DropZones<K> { val rects = mutableStateMapOf<K, Rect>(); fun hit(p: Offset) = rects.entries.firstOrNull { it.value.contains(p) }?.key }
 
 @Composable
-private fun <K> DragCard(t: Task, zones: DropZones<K>, onDrop: (K) -> Unit, sub: String? = null) {
+internal fun <K> DragCard(t: Task, zones: DropZones<K>, onDrop: (K) -> Unit, sub: String? = null, onDragging: (Boolean) -> Unit = {}) {
     var off by remember(t.id) { mutableStateOf(Offset.Zero) }
     var origin by remember(t.id) { mutableStateOf(Offset.Zero) }
     var dragging by remember(t.id) { mutableStateOf(false) }
@@ -61,8 +61,8 @@ private fun <K> DragCard(t: Task, zones: DropZones<K>, onDrop: (K) -> Unit, sub:
         .onGloballyPositioned { if (!dragging) origin = it.boundsInRoot().center }
         .clip(RoundedCornerShape(12.dp)).background(if (dragging) p.surface2 else p.surface).border(1.dp, if (dragging) RC.Blue else p.line, RoundedCornerShape(12.dp))
         .pointerInput(t.id) {
-            detectDragGesturesAfterLongPress(onDragStart = { dragging = true }, onDragEnd = { zones.hit(origin + off)?.let(onDrop); off = Offset.Zero; dragging = false },
-                onDragCancel = { off = Offset.Zero; dragging = false }) { ch, d -> ch.consume(); off += d }
+            detectDragGesturesAfterLongPress(onDragStart = { dragging = true; onDragging(true) }, onDragEnd = { zones.hit(origin + off)?.let(onDrop); off = Offset.Zero; dragging = false; onDragging(false) },
+                onDragCancel = { off = Offset.Zero; dragging = false; onDragging(false) }) { ch, d -> ch.consume(); off += d }
         }.clickable { Nav.go(Route.TaskDetail(t.id)) }.padding(10.dp)) {
         Text(t.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = if (t.status == TaskStatus.DONE) Muted else Ink)
         val line = sub ?: listOfNotNull(t.tags.firstOrNull()?.let { "#$it" }, t.date?.let { Fmt.day(it) }, if (t.estMin > 0) Fmt.dur(t.estMin) else null).joinToString(" · ")

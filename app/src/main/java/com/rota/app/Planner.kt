@@ -61,6 +61,11 @@ object Nlp {
         // saat
         cut(Regex("""(?<=\s)(?:saat\s)?([01]?\d|2[0-3])[:.]([0-5]\d)(?=\s)""")) { time = it.groupValues[1].toInt() * 60 + it.groupValues[2].toInt() }
         if (time == null) cut(Regex("""(?<=\s)saat\s([01]?\d|2[0-3])(?=\s)""", RegexOption.IGNORE_CASE)) { time = it.groupValues[1].toInt() * 60 }
+        // "3'te", "5'de", "11’da": 1–7 arası öğleden sonra sayılır
+        if (time == null) cut(Regex("""(?<=\s)(?:saat\s)?([01]?\d|2[0-3])(?:[:.]([0-5]\d))?['’]?(?:te|ta|de|da)(?=\s)""", RegexOption.IGNORE_CASE)) {
+            var h = it.groupValues[1].toInt(); if (h in 1..7) h += 12
+            time = h * 60 + (it.groupValues[2].toIntOrNull() ?: 0)
+        }
         // tarih: bugün / yarın / öbür gün / gün adı / 28 kas / 28.11
         cut(Regex("""(?<=\s)(bugün|bu akşam|yarın|öbür gün|ertesi gün)(?=\s)""", RegexOption.IGNORE_CASE)) {
             date = ref + when (lo(it.groupValues[1])) { "yarın", "ertesi gün" -> 1; "öbür gün" -> 2; else -> 0 }

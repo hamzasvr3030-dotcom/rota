@@ -90,6 +90,8 @@ data class Habit(
     /** ayda kaç dondurma hakkı (esnek seri) */
     val freezes: Int = 2,
     val area: String = "",
+    /** "steps": Seyir'in adım sayacından otomatik işaretlenir */
+    val auto: String = "",
 )
 
 @Serializable

@@ -165,20 +165,32 @@ fun PlanScreen() {
 @Composable
 private fun WeekView(day: Long) {
     val ws = Fmt.weekStart(day); val d = Store.data
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+    val zones = remember { DropZones<Long>() }
+    var dragDay by remember { mutableStateOf<Long?>(null) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = dragDay == null).padding(horizontal = 16.dp)) {
+        Text("Görevi başka güne taşımak için uzun bas ve o günün üstüne bırak.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 4.dp))
         for (x in ws until ws + 7) {
             val ld = LocalDate.ofEpochDay(x)
             val its = dayItems(x, d).sortedBy { it.start }
             val untimed = d.tasks.filter { it.status == TaskStatus.OPEN && it.date == x && it.time == null }
             val load = (its.sumOf { it.end - it.start } + untimed.sumOf { Planner.dur(it) })
-            RCard(Modifier.fillMaxWidth().padding(vertical = 5.dp), accent = if (x == today()) RC.Blue else null, onClick = { PlanState.day = x; PlanState.week = false }) {
+            RCard(Modifier.zIndex(if (dragDay == x) 10f else 0f).fillMaxWidth().padding(vertical = 5.dp).onGloballyPositioned { zones.rects[x] = it.boundsInRoot() },
+                accent = if (x == today()) RC.Blue else null, onClick = { PlanState.day = x; PlanState.week = false }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${Fmt.dow(ld, true)} ${ld.dayOfMonth}", fontWeight = FontWeight.Bold, modifier = Modifier.width(70.dp))
                     Bar((load / 600f).coerceAtMost(1f), if (load > 540) RC.Red else RC.Blue, Modifier.weight(1f), 6.dp)
                     Text("  ${Fmt.dur(load)}", color = Muted, fontSize = 12.sp)
                 }
-                its.take(4).forEach { Text("${Fmt.time(it.start)}  ${it.title}", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp)) }
-                if (untimed.isNotEmpty()) Text("+ ${untimed.size} planlanmamış", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+                fun move(t: Task, to: Long) {
+                    if (to == t.date) return
+                    Store.saveTask(t.copy(date = to, updated = now()))
+                    Snack.show("${t.title} → ${Nlp.dayName(to)}") { Store.saveTask(t) }
+                }
+                its.filter { it.task == null }.take(3).forEach { Text("${Fmt.time(it.start)}  ${it.title}", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp)) }
+                (its.mapNotNull { it.task } + untimed).forEach { t ->
+                    DragCard(t, zones, { to -> move(t, to) }, sub = (t.time?.let { Fmt.time(it) + " · " } ?: "") + Fmt.dur(Planner.dur(t)),
+                        onDragging = { dragDay = if (it) x else null })
+                }
             }
         }
     }

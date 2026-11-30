@@ -61,6 +61,7 @@ fun HomeScreen() {
                     }
                 }
             }
+            if (!s.minimalHome) item { XpCard() }
             cards.forEach { c ->
                 when (c) {
                     "progress" -> item { ProgressCard(prog) }
@@ -357,9 +358,26 @@ fun Cover(path: String, title: String, c: Color, modifier: Modifier, corner: Dp 
 @Composable
 fun QuickAddSheet(dismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
+    val voice = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+        val said = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!said.isNullOrBlank()) {
+            val p = Nlp.parse(said)
+            Store.saveTask(p.toTask().let { if (it.date == null) it.copy(date = today()) else it })
+            Snack.show("Eklendi: ${p.title}" + p.chips().take(2).joinToString("") { " · $it" }); dismiss()
+        }
+    }
     ModalBottomSheet(onDismissRequest = dismiss, containerColor = LocalPal.current.surface) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            Text("Hızlı ekle", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Hızlı ekle", fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
+                androidx.compose.material3.FilledTonalButton(onClick = {
+                    val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Örn: yarın 3'te fizik ödevi")
+                    runCatching { voice.launch(i) }.onFailure { Snack.show("Bu telefonda sesle yazma yok") }
+                }) { Icon(Icons.Rounded.Mic, null); Spacer(Modifier.width(6.dp)); Text("Sesle ekle") }
+            }
             Spacer(Modifier.height(12.dp))
             Field(text, { text = it }, "Bugün için görev", placeholder = "Örn: Matematik çalış 14:00")
             Spacer(Modifier.height(10.dp))
