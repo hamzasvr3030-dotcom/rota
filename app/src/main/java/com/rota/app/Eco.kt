@@ -406,9 +406,21 @@ class EcoProvider : ContentProvider() {
                 val arr = JSONArray()
                 Store.data.tasks.filter { it.status != TaskStatus.ARCHIVED && it.date != null && it.date in a..b }.forEach { t ->
                     arr.put(JSONObject().put("id", t.id).put("title", t.title).put("date", t.date).put("time", t.time ?: -1).put("estMin", t.estMin).put("done", t.status == TaskStatus.DONE)
-                        .put("category", t.category).put("priority", t.priority.name).put("tags", JSONArray(t.tags)))
+                        .put("category", t.category).put("priority", t.priority.name).put("tags", JSONArray(t.tags)).put("source", t.source))
                 }
                 Bundle().apply { putString("json", arr.toString()) }
+            }
+            "done" -> {
+                // [{source, done}] → kaynağı eşleşen görevlerin tamamlanma durumu (Açık Defter eşitlemesi)
+                val arr = JSONArray(extras?.getString("json") ?: "[]")
+                val want = (0 until arr.length()).map { arr.getJSONObject(it) }.filter { it.has("done") }.associate { it.optString("source") to it.getBoolean("done") }
+                var n = 0
+                Store.update { d -> d.copy(tasks = d.tasks.map { t ->
+                    val w = want[t.source]
+                    if (w == null || t.source.isBlank() || (t.status == TaskStatus.DONE) == w) t
+                    else { n++; t.copy(status = if (w) TaskStatus.DONE else TaskStatus.OPEN, doneAt = if (w) System.currentTimeMillis() else null, updated = now()) }
+                }) }
+                Store.writeNow(); Bundle().apply { putInt("count", n) }
             }
             "addTasks" -> Bundle().apply { putInt("count", Eco.addTasks(JSONArray(extras?.getString("json") ?: "[]"), callingPackage ?: "eco")) }
             "focus" -> {
