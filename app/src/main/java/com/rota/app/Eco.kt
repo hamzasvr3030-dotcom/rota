@@ -384,6 +384,7 @@ object Eco {
  *  - call("today") → text, done, total, focus, habitsDone, habitsTotal  (İz günün özeti)
  *  - call("tasks", "from,to") → json: [{id,title,date,time,estMin,done,category,priority,tags}]  (Açık Defter içe al)
  *  - call("addTasks", extras json) → count  (Nüsha hazırlık planı, Pomodoro vb.)
+ *  - call("focusLog", "fromMs,toMs") → json [{start, minutes, title}]  (Açık Defter: çalışma bloğu yapıldı mı)
  *  - call("focus", extras minutes, title) → Odak oturumu kaydı (Nüsha Pomodoro → Rota)
  * Yalnızca ekosistem imzalı uygulamalar çağırabilir.
  */
@@ -421,6 +422,15 @@ class EcoProvider : ContentProvider() {
                     else { n++; t.copy(status = if (w) TaskStatus.DONE else TaskStatus.OPEN, doneAt = if (w) System.currentTimeMillis() else null, updated = now()) }
                 }) }
                 Store.writeNow(); Bundle().apply { putInt("count", n) }
+            }
+            "focusLog" -> {
+                // [{start, minutes, title}]: Açık Defter çalışma bloğunu "yapıldı" saymak için
+                val (a, b) = arg?.split(',')?.mapNotNull { it.trim().toLongOrNull() }?.let { (it.getOrNull(0) ?: 0L) to (it.getOrNull(1) ?: Long.MAX_VALUE) } ?: (0L to Long.MAX_VALUE)
+                val arr = JSONArray()
+                Store.data.focus.filter { it.kind == "focus" && it.start in a..b }.forEach { f ->
+                    arr.put(JSONObject().put("start", f.start).put("minutes", f.minutes).put("title", f.taskId?.let { id -> Store.data.tasks.firstOrNull { it.id == id }?.title } ?: ""))
+                }
+                Bundle().apply { putString("json", arr.toString()) }
             }
             "addTasks" -> Bundle().apply { putInt("count", Eco.addTasks(JSONArray(extras?.getString("json") ?: "[]"), callingPackage ?: "eco")) }
             "focus" -> {
