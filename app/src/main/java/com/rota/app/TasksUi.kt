@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -254,6 +255,9 @@ fun TaskEditScreen(id: String?, presetDate: Long?, fromTemplate: String?) {
                 }
             }
             if (t.remindBefore != null && t.time == null) Text("Saat seçilmediği için 09:00 kullanılacak.", color = Muted, fontSize = 12.sp)
+
+            SmallLabel("Konuma göre hatırlat")
+            PlacePicker(t.place) { t = t.copy(place = it) }
 
             SmallLabel("Süre")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -746,4 +750,50 @@ fun GoalDetailScreen(id: String) {
         }
     }
     if (del) Confirm("Hedefi sil", "Bağlı görevler silinmez, sadece hedef kaldırılır.", onDismiss = { del = false }) { Store.deleteGoal(id); Nav.back() }
+}
+
+
+/** Görevin yeri: o yere girince bildirim. Yerler bir kez "şu anki konumdan" kaydedilir. */
+@Composable
+fun PlacePicker(sel: String?, onPick: (String?) -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var adding by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val places = Store.data.places
+    val perm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        if (r.values.any { it }) adding = true else msg = "Konum izni verilmedi"
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Pill("Yok", sel == null) { onPick(null) }
+        places.forEach { p -> Pill("📍 ${p.name}", sel == p.name) { onPick(p.name); if (!Geo.background(ctx)) msg = "Uygulama kapalıyken de çalışması için: Ayarlar › Uygulamalar › ROTA › İzinler › Konum › \"Her zaman izin ver\"" } }
+        Pill("+ Yer kaydet", false) { if (Geo.fine(ctx)) adding = true else perm.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
+    }
+    msg?.let { Text(it, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) }
+    if (adding) AlertDialog(onDismissRequest = { if (!busy) adding = false },
+        title = { Text("Şu anki konumu kaydet") },
+        text = {
+            Column {
+                Text("Şu an bulunduğun yer bu adla kaydedilir (yaklaşık 150 m çevresi).", color = Muted, fontSize = 13.sp)
+                OutlinedTextField(name, { name = it.take(24) }, placeholder = { Text("Okul, Ev, Kütüphane…") }, singleLine = true, modifier = Modifier.padding(top = 8.dp))
+                if (busy) Text("Konum alınıyor…", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank() && !busy, onClick = {
+                busy = true
+                scope.launch {
+                    val l = Geo.here(ctx)
+                    busy = false
+                    if (l == null) { msg = "Konum alınamadı — konum açık mı?"; adding = false; return@launch }
+                    val n = name.trim()
+                    Store.update { d -> d.copy(places = d.places.filter { it.name != n } + Place(n, l.latitude, l.longitude)) }
+                    onPick(n); name = ""; adding = false
+                    msg = "$n kaydedildi" + if (!Geo.background(ctx)) " · kapalıyken de çalışması için konum iznini \"Her zaman\" yap" else ""
+                }
+            }) { Text("Kaydet") }
+        },
+        dismissButton = { TextButton(onClick = { adding = false }, enabled = !busy) { Text("Vazgeç") } })
 }

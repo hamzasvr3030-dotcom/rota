@@ -111,6 +111,7 @@ object Reminders {
 
     fun rescheduleAll(ctx: Context) {
         runCatching { channels(ctx) }
+        runCatching { Geo.sync(ctx) }
         val am = ctx.getSystemService(AlarmManager::class.java)
         val prefs = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
         // eskileri iptal et

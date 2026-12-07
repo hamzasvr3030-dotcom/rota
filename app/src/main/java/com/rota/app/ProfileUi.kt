@@ -185,6 +185,7 @@ fun StatsScreen() {
                             StatTile(Fmt.dur(st.focusMin), "Odak süresi", Icons.Rounded.Timer, RC.Green, Modifier.weight(1f))
                         }
                         if (st.byCategory.isNotEmpty()) { SectionHead("Kategoriye göre"); st.byCategory.forEach { (c, n) -> BarLine(c, n, st.byCategory.maxOf { it.second }, RC.Orange) } }
+                        TimeReport(period)
                     }
                     2 -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -715,4 +716,38 @@ private fun RestoreDialog(p: BackupPreview, dismiss: () -> Unit) {
             dismiss(); Snack.show("Geri yüklendi")
         }) { Text("Geri yükle") } },
         dismissButton = { TextButton(onClick = dismiss) { Text("Vazgeç") } })
+}
+
+
+/** Zaman nereye gitti: odak oturumları + elle girilen gerçek süre, görev ve kategoriye göre; tahmin isabeti. */
+@Composable
+private fun TimeReport(period: Period) {
+    val d = Store.data
+    val r = remember(period) { Stats.range(period) }
+    val rep = remember(period, d) {
+        val byTask = HashMap<String, Int>()
+        d.focus.filter { it.kind == "focus" && it.taskId != null && Fmt.dayOf(it.start) in r }.forEach { byTask[it.taskId!!] = (byTask[it.taskId] ?: 0) + it.minutes }
+        // odak oturumu olmayan, elle "gerçek süre" girilmiş bitmiş görevler
+        d.tasks.filter { it.actualMin > 0 && it.doneAt != null && Fmt.dayOf(it.doneAt) in r && it.id !in byTask }.forEach { byTask[it.id] = it.actualMin }
+        val tasks = byTask.mapNotNull { (id, m) -> d.tasks.firstOrNull { it.id == id }?.let { it to m } }.sortedByDescending { it.second }
+        val cats = tasks.groupBy { it.first.category.ifBlank { "Diğer" } }.map { (c, l) -> c to l.sumOf { it.second } }.sortedByDescending { it.second }
+        val est = d.tasks.filter { it.estMin > 0 && it.doneAt != null && Fmt.dayOf(it.doneAt) in r }.mapNotNull { t -> (byTask[t.id] ?: t.actualMin.takeIf { it > 0 })?.let { t.estMin to it } }
+        Triple(tasks, cats, est)
+    }
+    val (tasks, cats, est) = rep
+    SectionHead("Zaman nereye gitti?")
+    if (tasks.isEmpty()) { Text("Bu dönemde göreve bağlı odak süresi yok. Görevden \"Odaklan\" ile başlarsan süre o göreve yazılır.", color = Muted, fontSize = 13.sp); return }
+    val total = tasks.sumOf { it.second }
+    Text("Toplam ${Fmt.dur(total)} · ${tasks.size} görev", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
+    cats.take(6).forEach { (c, m) -> BarLine("$c · ${Fmt.dur(m)}", m, cats.first().second, RC.Green) }
+    Spacer(Modifier.height(8.dp))
+    tasks.take(8).forEach { (t, m) -> BarLine("${t.title.take(28)} · ${Fmt.dur(m)}", m, tasks.first().second, RC.Blue) }
+    if (est.size >= 2) {
+        val ratio = est.sumOf { it.second }.toFloat() / est.sumOf { it.first }.coerceAtLeast(1)
+        Text(when {
+            ratio > 1.25f -> "Tahminlerin ortalama %${((ratio - 1) * 100).toInt()} kısa kalıyor — süreleri biraz bol tut."
+            ratio < 0.8f -> "Görevler tahmininden %${((1 - ratio) * 100).toInt()} kısa sürüyor — daha sıkı planlayabilirsin."
+            else -> "Tahminlerin isabetli (±%20) 👍"
+        } + " (${est.size} görev)", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+    }
 }

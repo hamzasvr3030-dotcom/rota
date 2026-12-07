@@ -58,6 +58,8 @@ data class Task(
     val area: String = "",
     /** akıllı zaman bloklamayla yerleştirildi */
     val auto: Boolean = false,
+    /** konuma göre hatırlatma: kayıtlı yerin adı (RotaData.places) */
+    val place: String? = null,
     /** dış kaynak: "nusha:<id>" vb. */
     val source: String = "",
 )
@@ -353,7 +355,12 @@ data class RotaData(
     val dayPlans: List<DayPlan> = emptyList(),
     val projects: List<Project> = emptyList(),
     val weekReviews: List<WeekReview> = emptyList(),
+    /** konum hatırlatmaları için kayıtlı yerler */
+    val places: List<Place> = emptyList(),
 )
+
+@Serializable
+data class Place(val name: String, val lat: Double, val lon: Double, val radius: Int = 150)
 
 /** Silinenler: 30 gün çöp kutusunda (geri alınabilir). */
 @Serializable
