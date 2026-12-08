@@ -49,6 +49,7 @@ lateinit var appCtx: Context
 class RotaApp : Application() {
     override fun onCreate() {
         super.onCreate(); appCtx = this; Store.init(this)
+        kopru.sync.Kopru.init(this) { listOf(KopruRota) }
         kasa.sdk.KasaSdk.init(this,
             backup = { out -> Store.writeNow(); out.write(Store.exportJson().toByteArray()) },
             restore = { inp -> Store.replaceAll(RJson.decodeFromString(RotaData.serializer(), inp.readBytes().decodeToString())) })

@@ -71,6 +71,7 @@ object Store {
         data = block(data)
         scheduleSave()
         onChange?.invoke()
+        runCatching { kopru.sync.Kopru.poke(appCtx) }
     }
 
     fun settings(block: (AppSettings) -> AppSettings) = update { it.copy(settings = block(it.settings)) }

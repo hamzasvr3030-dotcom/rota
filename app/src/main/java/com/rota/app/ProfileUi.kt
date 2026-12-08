@@ -597,7 +597,10 @@ fun SettingsScreen() {
                     val ok = BiometricManager.from(ctx).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
                     if (v && !ok) Snack.show("Önce telefona ekran kilidi tanımla") else Store.settings { it.copy(lock = v) }
                 }
-                Row2(Icons.Rounded.Shield, "Verilerin nerede?", "Hepsi bu telefonda, uygulamanın özel klasöründe. İnternete gönderilmez; yalnızca güncelleme denetimi internet kullanır.")
+                Row2(Icons.Rounded.Shield, "Verilerin nerede?", "Hepsi bu telefonda, uygulamanın özel klasöründe. Köprü eşitlemesini açarsan yalnızca görevler (başlık, not, tarih, saat, öncelik, kategori, durum) Köprü sunucusuna gider; gerisi telefonda kalır.")
+            }
+            Group("Köprü · Claude") {
+                kopru.sync.KopruCard("Giden: görevlerin başlığı, notu, tarihi, saati, önceliği, kategorisi ve tamamlanma durumu. Arşivlenenler, alt görevler, alışkanlıklar, odak ve diğer her şey telefonda kalır. Claude'un eklediği saatli görevlere 10 dk önce hatırlatma kurulur.", Modifier.padding(8.dp))
             }
             Group("Widget") {
                 Row2(Icons.Rounded.Widgets, "Ana ekran widget'ı", "Ana ekranda boş yere basılı tut → Widget'lar → ROTA. Bugünkü görevler, ilerleme, aktif kitap ve hızlı ekle.")
