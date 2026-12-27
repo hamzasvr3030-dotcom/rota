@@ -1,0 +1,301 @@
+{
+ "surum": 1,
+ "dersler": [
+  {
+   "ad": "Akışkanlar Mekaniği",
+   "kisa": "Akışkanlar",
+   "saat": 2,
+   "alttan": false
+  },
+  {
+   "ad": "Mühendislik Ekonomisi",
+   "kisa": "Ekonomi",
+   "saat": 2,
+   "alttan": false
+  },
+  {
+   "ad": "Isı Transferi",
+   "kisa": "Isı Transferi",
+   "saat": 3,
+   "alttan": false
+  },
+  {
+   "ad": "Makine Elemanları",
+   "kisa": "Makel",
+   "saat": 3,
+   "alttan": false
+  },
+  {
+   "ad": "Isıtma Havalandırma",
+   "kisa": "Isıtma",
+   "saat": 3,
+   "alttan": false
+  },
+  {
+   "ad": "İş Sağlığı ve Güvenliği",
+   "kisa": "İSG",
+   "saat": 2,
+   "alttan": false
+  },
+  {
+   "ad": "Mekanizma Tekniği",
+   "kisa": "Mekanizma",
+   "saat": 3,
+   "alttan": false
+  },
+  {
+   "ad": "Dinamik",
+   "kisa": "Dinamik",
+   "saat": 4,
+   "alttan": true
+  },
+  {
+   "ad": "Mukavemet",
+   "kisa": "Mukavemet",
+   "saat": 3,
+   "alttan": true
+  },
+  {
+   "ad": "Malzeme",
+   "kisa": "Malzeme",
+   "saat": 3,
+   "alttan": true
+  },
+  {
+   "ad": "Termodinamik",
+   "kisa": "Termo",
+   "saat": 3,
+   "alttan": true
+  }
+ ],
+ "program": [
+  {
+   "gun": 1,
+   "bas": 780,
+   "bit": 900,
+   "ders": "Akışkanlar Mekaniği"
+  },
+  {
+   "gun": 1,
+   "bas": 900,
+   "bit": 1020,
+   "ders": "Mühendislik Ekonomisi"
+  },
+  {
+   "gun": 3,
+   "bas": 540,
+   "bit": 720,
+   "ders": "Isı Transferi"
+  },
+  {
+   "gun": 3,
+   "bas": 780,
+   "bit": 960,
+   "ders": "Makine Elemanları"
+  },
+  {
+   "gun": 4,
+   "bas": 540,
+   "bit": 720,
+   "ders": "Isıtma Havalandırma"
+  },
+  {
+   "gun": 4,
+   "bas": 780,
+   "bit": 960,
+   "ders": "İş Sağlığı ve Güvenliği"
+  },
+  {
+   "gun": 5,
+   "bas": 540,
+   "bit": 720,
+   "ders": "Mekanizma Tekniği"
+  }
+ ],
+ "dersSonu": "2027-01-08",
+ "tatil": [
+  "2027-01-01"
+ ],
+ "sinavlar": [
+  {
+   "ders": "Akışkanlar Mekaniği",
+   "final": "2027-01-12T10:30",
+   "salon": "3103",
+   "but": "2027-01-25T14:30",
+   "butSalon": "3103"
+  },
+  {
+   "ders": "Mühendislik Ekonomisi",
+   "final": "2027-01-13T10:30",
+   "salon": "3103",
+   "but": "2027-01-26T10:00",
+   "butSalon": "3103"
+  },
+  {
+   "ders": "İş Sağlığı ve Güvenliği",
+   "final": "2027-01-14T10:30",
+   "salon": "3103",
+   "but": "2027-01-27T14:30",
+   "butSalon": "3103"
+  },
+  {
+   "ders": "Makine Elemanları",
+   "final": "2027-01-15T10:30",
+   "salon": "3103",
+   "but": "2027-01-27T10:00",
+   "butSalon": "3103"
+  },
+  {
+   "ders": "Mukavemet",
+   "final": "2027-01-15T13:30",
+   "salon": "3105",
+   "but": "2027-01-28T11:00",
+   "butSalon": "3105"
+  },
+  {
+   "ders": "Isı Transferi",
+   "final": "2027-01-18T10:30",
+   "salon": "3103",
+   "but": "2027-01-26T14:30",
+   "butSalon": "3103"
+  },
+  {
+   "ders": "Termodinamik",
+   "final": "2027-01-18T13:30",
+   "salon": "3105",
+   "but": "2027-01-27T11:00",
+   "butSalon": "3105"
+  },
+  {
+   "ders": "Mekanizma Tekniği",
+   "final": "2027-01-20T10:30",
+   "salon": "3103",
+   "but": "2027-01-28T14:30",
+   "butSalon": "3103"
+  },
+  {
+   "ders": "Dinamik",
+   "final": "2027-01-20T13:30",
+   "salon": "3105",
+   "but": "2027-01-25T15:30",
+   "butSalon": "3105"
+  },
+  {
+   "ders": "Isıtma Havalandırma",
+   "final": "2027-01-22T10:30",
+   "salon": "3103",
+   "but": "2027-01-29T10:00",
+   "butSalon": "3103"
+  },
+  {
+   "ders": "Malzeme",
+   "final": "2027-01-22T13:30",
+   "salon": "3105",
+   "but": "2027-01-29T11:00",
+   "butSalon": "3105"
+  }
+ ],
+ "yemek": {
+  "2026-12": {
+   "k": [
+    "Kaşarlı omlet|Sosis kızartma|Dere otlu poğaça|Beyaz peynir",
+    "Haşlanmış yumurta|Patates kavurması|Simit|Yöresel peynir",
+    "Sucuklu omlet|Mevsim sebzeleri söğüş|Milföy börek|Kaşar peynir",
+    "Haşlanmış yumurta|Patates kızartması|Karışık pizza|Beyaz peynir",
+    "Peynirli omlet|Karışık kızartma|Pişi, domates-salatalık|Labne peynir",
+    "Haşlanmış yumurta|Yumurtasız menemen|Peynirli/ıspanaklı börek|Kaşar peynir",
+    "Sade omlet|Patates salatası|Zeytinli/peynirli açma|Beyaz peynir",
+    "Haşlanmış yumurta|Mevsim sebzeleri söğüş|Pankek, bal, tereyağı|Yöresel peynir",
+    "Menemen|Patates kızartması|Milföy börek|Beyaz peynir",
+    "Haşlanmış yumurta|Salçalı sosis|Sade poğaça|Kaşar peynir",
+    "Kaşarlı omlet|Haşlanmış patates, domates-salatalık|Simit|Beyaz peynir",
+    "Haşlanmış yumurta|Yumurtasız menemen|Peynirli/ıspanaklı börek|Krem peynir",
+    "Sucuklu omlet|Patates kroket|Mozaik kek|Beyaz peynir",
+    "Haşlanmış yumurta|Mevsim sebzeleri söğüş|Sade poğaça, reçel|Kaşar peynir",
+    "Sade omlet|Patates kızartması|Milföy börek|Beyaz peynir",
+    "Haşlanmış yumurta|Sosis kızartma|Simit|Yöresel peynir",
+    "Peynirli omlet|Patates salatası|Karışık pizza|Labne peynir",
+    "Haşlanmış yumurta|Karışık kızartma|Dere otlu poğaça|Beyaz peynir",
+    "Sucuklu omlet|Biber kızartması, yoğurt|Peynirli/ıspanaklı börek|Kaşar peynir",
+    "Haşlanmış yumurta|Patates kavurması|Pişi, domates-salatalık|Beyaz peynir",
+    "Kaşarlı omlet|Salçalı sosis|Zeytinli/peynirli açma|Kaşar peynir",
+    "Haşlanmış yumurta|Patates kızartması|Sade kek|Beyaz peynir",
+    "Menemen|Nergizleme|Simit|Krem peynir",
+    "Haşlanmış yumurta, domates-salatalık|Patates kroket|Peynirli/ıspanaklı börek|Kaşar peynir",
+    "Sade omlet|Tepsi kumpir|Pankek, sürülebilir çikolata|Yöresel peynir",
+    "Haşlanmış yumurta|Mevsim sebzeleri söğüş|Sade poğaça, bal, tereyağı|Beyaz peynir",
+    "Peynirli omlet|Patates salatası|Milföy börek|Kaşar peynir",
+    "Haşlanmış yumurta|Sosis kızartma|Dere otlu poğaça|Yöresel peynir",
+    "Sucuklu omlet|Patates kavurması|Pişi, reçel|Beyaz peynir",
+    "Haşlanmış yumurta|Yumurtasız menemen|Karışık pizza|Labne peynir",
+    "Kaşarlı omlet|Patates kızartması|Peynirli/ıspanaklı börek|Beyaz peynir"
+   ],
+   "o": [
+    "Kaşarlı domates çorba|Et haşlama|Meyaneli bulgur pilavı|Aşure",
+    "Mercimek çorba|Ekşili köfte|Şehriyeli bulgur pilavı|Ayran",
+    "Ezogelin çorba|Tavuk şinitzel|Peynirli makarna|Elma",
+    "Yayla çorba|Kadınbudu köfte, patates garni|Soslu makarna|Cevizli baklava",
+    "",
+    "",
+    "Etli kuru fasulye|Şehriyeli bulgur pilavı|Yoğurt, az turşu|Portakal",
+    "Ezogelin çorba|Pilav üstü et tandır|Mevsim salata|Tulumba tatlısı",
+    "Mercimek çorba|Alabalık kızartma|Roka salata|Tahin helva",
+    "Ezogelin çorba|Kuru köfte, patates garni|Soslu makarna|Menekşe salata",
+    "Mercimek çorba|Soslu sebzeli fırın tavuk|Nohutlu pirinç pilavı|Tulumba tatlısı",
+    "",
+    "",
+    "Etli nohut|Şehriyeli pirinç pilavı|Yoğurt, az turşu|Portakal",
+    "Mercimek çorba|Etli düğün pilavı|Zeytinyağlı barbunya|Menekşe salata",
+    "Şehriye çorba|Kuru köfte, patates garni|Soslu makarna|Ayran",
+    "Ezogelin çorba|Fırında kalçalı but, garnili|Peynirli makarna|Mandalina",
+    "Ekşili sebze çorba|Et kavurma|Şehriyeli pirinç pilavı|Aşure",
+    "",
+    "",
+    "Etli kuru fasulye|Şehriyeli bulgur pilavı|Yoğurt, az turşu|Portakal",
+    "Ezogelin çorba|Kadınbudu köfte, patates garni|Soslu makarna|Menekşe salata",
+    "Mercimek çorba|Pilav üstü et tandır|Turşu|Ayran",
+    "Mercimek çorba|Özbek pilavı|Zeytinyağlı barbunya|Cevizli baklava",
+    "Kış kabağı meftune|Meyaneli bulgur pilavı|Yoğurt|Mozaik pasta",
+    "",
+    "",
+    "Etli nohut|Şehriyeli bulgur pilavı|Yoğurt, az turşu|Elma",
+    "Mercimek çorba|Et haşlama|Pirinç pilavı|Havuç tarator",
+    "Ezogelin çorba|Etli bamya meftune|Şehriyeli bulgur pilavı|Yoğurt",
+    "Şehriye çorba|Etli taze fasulye|Şehriyeli pirinç pilavı|Portakal"
+   ],
+   "a": [
+    "Ezogelin çorba|/Ispanak çorba|Tavuk fajita|/Karnabahar kızartma, yoğurt|Soslu makarna|Çoban salata",
+    "Mercimek çorba|/Terbiyeli tavuk çorba|Etsiz kuru fasulye|/Kaşarlı imam bayıldı|Şehriyeli pirinç pilavı|Cevizli baklava|Turşu",
+    "Ezogelin çorba|/Yayla çorba|Sini kebabı, sebze garnitür|/Yeşil fasulye|Şehriyeli bulgur pilavı|Karışık salata",
+    "Mercimek çorba|/Tarhana çorba|Tavuk çöp şiş, tablacı salatası|/Karışık sebze mücver|Yoğurtlu makarna|Çiğ köfte, yeşillik",
+    "Ezogelin çorba|/Köz sebze çorba|Çoban kavurma|/Tavuk sote|/Beşamel soslu mantarlı oturtma|Salçalı bulgur pilavı|Cacık",
+    "Mercimek çorba|/Yüksük çorba|Kekikli tavuk, elma dilim patates|/Sumaklı kabak meftune|Şehriyeli pirinç pilavı|Muzlu bisküvili pasta",
+    "Ezogelin çorba|/Arabaşı çorba|Etsiz nohut yemeği|/Mevsim türlü|Şehriyeli bulgur pilavı|Yoğurt|Portakallı revani",
+    "Mercimek çorba|/Toyga çorba|Fırında tavuk pirzola|/Karışık dolma|Salçalı makarna|Kuru cacık",
+    "Ezogelin çorba|/Kremalı mantar çorba|Et tandır, sebze garnitür|/Tavuk fajita|/Ispanak graten|Mısırlı pirinç pilavı|Çikolata soslu tavuk göğsü",
+    "Mercimek çorba|/Tarhana çorba|Tavuk sarma, pilav dolgulu|/Karnabahar kızartma, yoğurt|Garnitürlü yoğurtlu makarna|Çoban salata",
+    "Ezogelin çorba|/Yayla çorba|Kadınbudu köfte, patates püresi|/Tavuk sote|/Mantar sote|Sebzeli bulgur pilavı|Ayran veya meyve suyu",
+    "Mercimek çorba|/Ispanak çorba|Tavuk baget haşlama|/Karışık soslu kızartma, yoğurt|Spagetti|Karışık salata",
+    "Ezogelin çorba|/Sebze çorba|Orman kebabı|/Tavuk tantuni, tablacı salatası|/Etsiz kuru fasulye|Şehriyeli pirinç pilavı|Çiğ köfte, yeşillik",
+    "Mercimek çorba|/Toyga çorba|Kekikli tavuk, elma dilim patates|/Karışık sebze mücver|Köri soslu makarna|Karışık salata",
+    "Ezogelin çorba|/Arabaşı çorba|Karışık musakka|/Beşamel soslu mantarlı oturtma|Nohutlu bulgur pilavı|Kuru cacık",
+    "Mercimek çorba|/Tarhana çorba|Tavuklu sultan kebabı|/Etsiz fırın güveç|Şehriyeli pirinç pilavı|Aşure",
+    "Ezogelin çorba|/Cennet çorba|Lahmacun, Adana, tablacı salatası|/Karışık dolma|/Tavuklu çökertme kebabı|Soslu makarna|Ayran",
+    "Mercimek çorba|/Terbiyeli tavuk çorba|Etsiz kuru fasulye|/Havuçlu bezelyeli patates|Tereyağlı pirinç pilavı|Cevizli baklava|Turşu",
+    "Ezogelin çorba|/Yayla çorba|Tavuk sote|/Karnabahar kızartma, yoğurt|Fırın makarna|Çiğ köfte, yeşillik",
+    "Mercimek çorba|/Yüksük çorba|Et tandır, sebze garnitür|/Tavuk külbastı, sebze garnitür|/Yeşil fasulye|İç pilav|Ayran",
+    "Ezogelin çorba|/Ayranaşı çorba|Çıtır tavuk, patates cips|/Karışık dolma|Soslu makarna|Browni",
+    "Mercimek çorba|/Hıdiv çorba|Et tantuni, tablacı salatası|/Fırın tavuk pirzola|/Yeşil fasulye|Şehriyeli bulgur pilavı|Kuru cacık",
+    "Ezogelin çorba|/Tarhana çorba|Fırın tavuk pirzola|/Karnabahar kızartma, yoğurt|Garnitürlü yoğurtlu makarna|Karışık salata",
+    "Mercimek çorba|/Yoğurtlu yüksük çorba|Dana burger|/Tavuklu burger|/İmambayıldı|Patates kızartması, ketçap, mayonez|/Şehriyeli pirinç pilavı|Haydari",
+    "Ezogelin çorba|/Arabaşı çorba|Etsiz nohut yemeği|/Karışık sebze kızartma, yoğurt|Şehriyeli bulgur pilavı|Yoğurt|Portakallı revani",
+    "Mercimek çorba|/Ispanak çorba|Kekikli tavuk, elma dilim patates|/Beşamel soslu mantarlı oturtma|Körili makarna|Çiğ köfte, yeşillik",
+    "Ezogelin çorba|/Toyga çorba|Orman kebabı|/Tavuk baget haşlama|/Etsiz güveç|İç pilav|Aysberg salatası",
+    "Mercimek çorba|/Tarhana çorba|Lahmacun, ekmek arası köfte|/Karışık dolma|/Tavuklu çökertme kebabı|Soslu makarna|Ayran veya meyve suyu",
+    "Ezogelin çorba|/Düğün çorbası|Etsiz kuru fasulye|/Ratatuy|Sade pirinç pilavı|Cevizli baklava|Turşu",
+    "Mercimek çorba|/Habenisk çorba|Tavuk külbastı, sebze garnitür|/Karnabahar kızartma, yoğurt|Spagetti|Çoban salata",
+    "Ezogelin çorba|/Ayranaşı çorba|Et tandır, sebze garnitür|/Fırında tavuk pirzola|/Etsiz fırın güveç|İç pilav|Kıbrıs tatlısı"
+   ]
+  }
+ }
+}

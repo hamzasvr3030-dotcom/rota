@@ -12,8 +12,8 @@ android {
         applicationId = "com.rota.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "2.5.0"
+        versionCode = 12
+        versionName = "2.6.0"
     }
 
     buildTypes {
@@ -58,3 +58,7 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
 }
+
+/** veri/okul.json tek kaynaktır: derlemede pakete kopyalanır, telefonda depodan tazelenir. */
+val okulVeri = tasks.register<Copy>("okulVeri") { from(rootProject.file("veri/okul.json")); into(layout.projectDirectory.dir("src/main/assets")) }
+tasks.named("preBuild") { dependsOn(okulVeri) }

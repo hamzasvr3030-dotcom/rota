@@ -49,6 +49,7 @@ lateinit var appCtx: Context
 class RotaApp : Application() {
     override fun onCreate() {
         super.onCreate(); appCtx = this; Store.init(this)
+        Okul.init(this); Hava.init(this)
         kopru.sync.Kopru.init(this) { listOf(KopruRota, KopruRotaCats) }
         kasa.sdk.KasaSdk.init(this,
             backup = { out -> Store.writeNow(); out.write(Store.exportJson().toByteArray()) },
@@ -128,6 +129,10 @@ object Reminders {
         if (s.notifHabits) d.habits.filter { !it.archived && it.remindAt != null }.forEach { h -> add(nextDaily(h.remindAt!!), "habit", h.id) }
         if (s.notifReading) add(nextDaily(s.readingRemindAt), "read", "")
         if (s.notifWatch) add(nextDaily(20 * 60 + 30), "watch", "")
+        s.sabahAt?.let { add(nextDaily(it), "sabah", "") }
+        // ders ve sınav widget'ı sıradaki derse kendiliğinden geçsin
+        Okul.init(ctx)
+        OkulHesap.siradaki(Okul.veri, LocalDateTime.now())?.let { x -> add((if (x.basla.ms() > nowMs) x.basla.ms() else x.bitir.ms()) + 1000, "okulw", "") }
         prefs.edit().putStringSet("set", out).apply()
     }
 
@@ -139,6 +144,7 @@ object Reminders {
         val p = PendingIntent.getActivity(ctx, id, open.setClass(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(ctx, ch).setSmallIcon(R.drawable.ic_notif)
             .setContentTitle(if (hide) "ROTA" else title).setContentText(if (hide) "Hatırlatman var" else text)
+            .apply { if (!hide && '\n' in text) setStyle(NotificationCompat.BigTextStyle().bigText(text)) }
             .setVisibility(if (hide) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(NotificationCompat.Builder(ctx, ch).setSmallIcon(R.drawable.ic_notif).setContentTitle("ROTA").setContentText("Hatırlatman var").build())
             .setContentIntent(p).setAutoCancel(true).setColor(0xFFFF7A45.toInt()).build()
@@ -150,6 +156,13 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Store.init(ctx)
         val kind = intent.getStringExtra("kind") ?: return; val id = intent.getStringExtra("id") ?: ""
+        if (kind == "sabah") {   // saati kullanıcı seçti: sessiz saatlere takılmaz
+            Reminders.rescheduleAll(ctx)
+            val p = goAsync(); val app = ctx.applicationContext
+            Thread { try { SabahKarti.goster(app); Widgets.refreshAll(app) } catch (_: Exception) { } finally { p.finish() } }.start()
+            return
+        }
+        if (kind == "okulw") { Widgets.refreshAll(ctx); Reminders.rescheduleAll(ctx); return }
         val nowMin = LocalDateTime.now().let { it.hour * 60 + it.minute }
         val d = Store.data
         if (!Reminders.quiet(nowMin) || kind == "focus") when (kind) {

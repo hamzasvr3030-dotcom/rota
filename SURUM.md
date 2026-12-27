@@ -1,0 +1,6 @@
+- Yeni Okul bölümü: finaller ve bütünlemeler, finalden gereken not, devamsızlık, yemek menüsü, hava
+- Bugün ekranında günün yolu: dersler, öğünler ve saatli işler
+- Sabah kartı: her gün 08:30'da ders, hava, yemek ve ilk işler tek bildirimde (saati Ayarlar'dan değişir)
+- Yeni widget: sıradaki ders, geri sayım ve en yakın 6 sınav
+- Yeni renkler ve başlık yazısı
+- Kitaplık artık Daha bölümünde

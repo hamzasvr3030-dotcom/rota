@@ -68,6 +68,7 @@ fun ProfileScreen() {
             Row2(Icons.Rounded.AccountTree, "Hedef ağacı", "Yıllık → çeyrek → aylık", RC.Green) { Nav.go(Route.GoalTree) }
             Row2(Icons.Rounded.Insights, "Alışkanlıklar ve yaşam dengesi", "Isı haritası, esnek seriler, denge radarı", RC.Purple) { Nav.go(Route.Growth) }
             Row2(Icons.Rounded.FormatQuote, "Alıntı duvarı", "${d.bookNotes.count { it.quote }} alıntı · günün alıntısı", RC.Amber) { Nav.go(Route.Quotes) }
+            Row2(Icons.AutoMirrored_MenuBook, "Kitaplık", "${d.books.size} kitap", RC.BookBlue) { Nav.go(Route.Library) }
             Row2(Icons.Rounded.PlayCircle, "İzleme listesi", "${d.media.size} yapım · yeni bölüm takvimi", RC.Pink) { Nav.go(Route.Watch) }
             Row2(Icons.Rounded.AutoAwesome, "Ayın Rotası", "Paylaşılabilir aylık story", RC.Blue) { Nav.go(Route.Story) }
             Row2(Icons.Rounded.Hub, "Ekosistem ve eşitleme", "Notion, TMDB, Seyir, Kadraj, Nüsha, İz", RC.Green) { Nav.go(Route.Connect) }
@@ -564,6 +565,8 @@ fun SettingsScreen() {
             }
             Group("Bildirimler") {
                 Toggle("Görev hatırlatmaları", null, s.notifTasks) { v -> Store.settings { it.copy(notifTasks = v) }; Reminders.rescheduleAll(ctx) }
+                Toggle("Sabah kartı", "Ders, hava, yemek ve ilk işlerin tek bildirimde", s.sabahAt != null) { v -> Store.settings { it.copy(sabahAt = if (v) 8 * 60 + 30 else null) }; Reminders.rescheduleAll(ctx) }
+                s.sabahAt?.let { sa -> Row2(Icons.Rounded.WbSunny, "Sabah kartı saati", Fmt.time(sa)) { timeFor = "sabah" } }
                 Toggle("Alışkanlık hatırlatmaları", null, s.notifHabits) { v -> Store.settings { it.copy(notifHabits = v) }; Reminders.rescheduleAll(ctx) }
                 Toggle("Okuma hatırlatması", "Her gün ${Fmt.time(s.readingRemindAt)}", s.notifReading) { v -> Store.settings { it.copy(notifReading = v) }; Reminders.rescheduleAll(ctx) }
                 if (s.notifReading) Row2(Icons.Rounded.Schedule, "Okuma hatırlatma saati", Fmt.time(s.readingRemindAt)) { timeFor = "read" }
@@ -609,8 +612,8 @@ fun SettingsScreen() {
     }
     if (cardsDlg) HomeCardsDialog { cardsDlg = false }
     timeFor?.let { k ->
-        TimePick(when (k) { "read" -> s.readingRemindAt; "qf" -> s.quietFrom; else -> s.quietTo }, { timeFor = null }) { v ->
-            when (k) { "read" -> Store.settings { it.copy(readingRemindAt = v) }; "qf" -> { Store.settings { it.copy(quietFrom = v) }; timeFor = "qt"; return@TimePick }; else -> Store.settings { it.copy(quietTo = v) } }
+        TimePick(when (k) { "read" -> s.readingRemindAt; "sabah" -> s.sabahAt ?: 510; "qf" -> s.quietFrom; else -> s.quietTo }, { timeFor = null }) { v ->
+            when (k) { "read" -> Store.settings { it.copy(readingRemindAt = v) }; "sabah" -> Store.settings { it.copy(sabahAt = v) }; "qf" -> { Store.settings { it.copy(quietFrom = v) }; timeFor = "qt"; return@TimePick }; else -> Store.settings { it.copy(quietTo = v) } }
             Reminders.rescheduleAll(ctx)
         }
     }

@@ -466,7 +466,7 @@ object Ritual {
 class RitualReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Store.init(ctx)
-        if (!Ritual.done()) Reminders.notify(ctx, 7101, Reminders.CH_TASK, "Günaydın — 60 saniyelik ritüel", "Enerjini seç, bugünün 3 önemli işini belirle.", Intent(ctx, MainActivity::class.java).putExtra("go", "ritual"))
+        if (!Ritual.done() && Store.s.sabahAt == null) Reminders.notify(ctx, 7101, Reminders.CH_TASK, "Günaydın — 60 saniyelik ritüel", "Enerjini seç, bugünün 3 önemli işini belirle.", Intent(ctx, MainActivity::class.java).putExtra("go", "ritual"))
         Ritual.schedule(ctx)
     }
 }
@@ -539,7 +539,7 @@ object Story {
 }
 
 // ============================ Widget seti ============================
-private fun openApp(ctx: Context, code: Int, go: String?) = PendingIntent.getActivity(ctx, code, Intent(ctx, MainActivity::class.java).apply { go?.let { putExtra("go", it) } }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+internal fun openApp(ctx: Context, code: Int, go: String?) = PendingIntent.getActivity(ctx, code, Intent(ctx, MainActivity::class.java).apply { go?.let { putExtra("go", it) } }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
 /** Alışkanlık ızgarası: bugünkü alışkanlıklar ve son 7 gün. */
 class HabitWidget : AppWidgetProvider() {
@@ -588,7 +588,7 @@ object Widgets {
     fun refreshAll(ctx: Context) {
         RotaWidget.updateAll(ctx)
         val mgr = AppWidgetManager.getInstance(ctx)
-        listOf(HabitWidget::class.java, FocusWidget::class.java, AddWidget::class.java).forEach { c ->
+        listOf(OkulWidget::class.java, HabitWidget::class.java, FocusWidget::class.java, AddWidget::class.java).forEach { c ->
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, c))
             if (ids.isNotEmpty()) ctx.sendBroadcast(Intent(ctx, c).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids))
         }

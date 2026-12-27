@@ -81,8 +81,10 @@ fun TodayScreen() {
             }
             QuickAddBar()
             Spacer(Modifier.height(12.dp))
+            GunYolu()
+            Spacer(Modifier.height(12.dp))
             // Kahraman kart: birleşik halka + iki ilerleme çubuğu
-            Column(Modifier.fillMaxWidth().clip(Big).background(Brush.linearGradient(listOf(Color(0xFF2A1A14), LocalPal.current.surface, Color(0xFF16192A))))
+            Column(Modifier.fillMaxWidth().clip(Big).background(Brush.linearGradient(listOf(LocalPal.current.surface2, LocalPal.current.surface)))
                 .border(1.dp, Brush.linearGradient(listOf(RC.Blue.copy(alpha = 0.55f), RC.Amber.copy(alpha = 0.2f))), Big).padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Ring(ratio, 104.dp, 11.dp, RC.Blue, RC.Amber) {

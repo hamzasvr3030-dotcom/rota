@@ -6,3 +6,4 @@ local.properties
 .kotlin/
 *.pdf
 *.pdf.txt
+app/src/main/assets/okul.json

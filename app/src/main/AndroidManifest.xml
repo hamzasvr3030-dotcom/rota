@@ -57,6 +57,10 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
         </receiver>
 
+        <receiver android:name=".OkulWidget" android:exported="true" android:label="ROTA · Ders ve finaller">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_okul_info" />
+        </receiver>
         <receiver android:name=".RitualReceiver" android:exported="false" />
         <receiver android:name=".HabitWidget" android:exported="true" android:label="ROTA · Alışkanlıklar">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

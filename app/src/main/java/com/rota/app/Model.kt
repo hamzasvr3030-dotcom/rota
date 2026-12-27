@@ -308,6 +308,8 @@ data class AppSettings(
     val ambientVol: Float = 0.6f,
     val ecoFollow: Boolean = true,
     val ritualReminder: Int? = 8 * 60,
+    /** sabah kartı saati (dk); null = kapalı */
+    val sabahAt: Int? = 8 * 60 + 30,
     val reviewDay: Int = 7,
 )
 
@@ -357,6 +359,8 @@ data class RotaData(
     val weekReviews: List<WeekReview> = emptyList(),
     /** konum hatırlatmaları için kayıtlı yerler */
     val places: List<Place> = emptyList(),
+    // 2.6
+    val okul: OkulKayit = OkulKayit(),
 )
 
 @Serializable

@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.sp
 // ============================ Renkler ============================
 object RC {
     val Oled = Color(0xFF05060A)
-    val Night = Color(0xFF0A0C11)
+    val Night = Color(0xFF10201F)
     val Default = Color(0xFFFF7A45)
     /** 2.0: gün doğumu turuncusu (ana vurgu); Kasa ekosistem teması değiştirebilir. */
     var accent by androidx.compose.runtime.mutableStateOf(Default)
@@ -65,14 +65,14 @@ object RC {
 
 data class Pal(val bg: Color, val surface: Color, val surface2: Color, val line: Color, val ink: Color, val muted: Color, val dark: Boolean)
 
-val LocalPal = staticCompositionLocalOf { Pal(RC.Night, Color(0xFF141822), Color(0xFF1B2030), Color(0xFF262C3D), Color(0xFFEEF2FF), Color(0xFF8B93A8), true) }
+val LocalPal = staticCompositionLocalOf { Pal(RC.Night, Color(0xFF172B29), Color(0xFF1D3532), Color(0xFF2A4A46), Color(0xFFEDF3EE), Color(0xFFA9BDB6), true) }
 
 @Composable
 fun RotaTheme(mode: ThemeMode, fontScale: Float, content: @Composable () -> Unit) {
     val sysDark = isSystemInDarkTheme()
     val pal = when {
         mode == ThemeMode.OLED -> Pal(RC.Oled, Color(0xFF0E1118), Color(0xFF151923), Color(0xFF20252F), Color(0xFFEEF2FF), Color(0xFF858DA2), true)
-        mode == ThemeMode.NIGHT || (mode == ThemeMode.SYSTEM && sysDark) -> Pal(RC.Night, Color(0xFF141822), Color(0xFF1B2030), Color(0xFF262C3D), Color(0xFFEEF2FF), Color(0xFF8B93A8), true)
+        mode == ThemeMode.NIGHT || (mode == ThemeMode.SYSTEM && sysDark) -> Pal(RC.Night, Color(0xFF172B29), Color(0xFF1D3532), Color(0xFF2A4A46), Color(0xFFEDF3EE), Color(0xFFA9BDB6), true)
         else -> Pal(Color(0xFFF6F4F1), Color.White, Color(0xFFF0ECE6), Color(0xFFE2DCD3), Color(0xFF0A0C11), Color(0xFF5F6474), false)
     }
     val scheme = if (pal.dark) darkColorScheme(primary = RC.Blue, onPrimary = RC.OnAccent, background = pal.bg, surface = pal.surface, onSurface = pal.ink, onBackground = pal.ink,
@@ -262,7 +262,7 @@ private fun inter(w: Int, opsz: Float) = androidx.compose.ui.text.font.Font(com.
     variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w), androidx.compose.ui.text.font.FontVariation.Setting("opsz", opsz)))
 /** Inter (gövde) ve Inter Display (başlık, opsz 32). */
 val Inter = androidx.compose.ui.text.font.FontFamily(inter(400, 14f), inter(500, 14f), inter(600, 14f), inter(700, 14f), inter(800, 14f), inter(900, 14f))
-val InterDisplay = androidx.compose.ui.text.font.FontFamily(inter(600, 32f), inter(700, 32f), inter(800, 32f), inter(900, 32f))
+val InterDisplay = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(com.rota.app.R.font.barlow_semibold, FontWeight.SemiBold), androidx.compose.ui.text.font.Font(com.rota.app.R.font.barlow_bold, FontWeight.Bold))
 val RotaType: Typography get() = Typography().let { t -> Typography(
     displayLarge = t.displayLarge.copy(fontFamily = InterDisplay), displayMedium = t.displayMedium.copy(fontFamily = InterDisplay), displaySmall = t.displaySmall.copy(fontFamily = InterDisplay),
     headlineLarge = t.headlineLarge.copy(fontFamily = InterDisplay), headlineMedium = t.headlineMedium.copy(fontFamily = InterDisplay), headlineSmall = t.headlineSmall.copy(fontFamily = InterDisplay),

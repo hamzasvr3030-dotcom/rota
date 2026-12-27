@@ -83,6 +83,8 @@ sealed interface Route {
     data object Quotes : Route
     data object Story : Route
     data object Connect : Route
+    // 2.6
+    data object Okul : Route
 }
 
 object Nav {
@@ -169,6 +171,7 @@ class MainActivity : FragmentActivity() {
             "growth" -> Nav.go(Route.Growth)
             "quick" -> { Nav.tab(Route.Home); QuickState.open = true }
             "review" -> Nav.go(Route.WeekReview)
+            "okul" -> Nav.tab(Route.Okul)
         }
     }
 
@@ -178,6 +181,7 @@ class MainActivity : FragmentActivity() {
         Lock.suppress = false
         if (locked) window.decorView.post { authenticate() }
         Thread { runCatching { StepSync.run(applicationContext) } }.start()
+        Thread { runCatching { Okul.yenile(applicationContext); Hava.yenile(applicationContext); Widgets.refreshAll(applicationContext) } }.start()
     }
 
     override fun onStop() {
@@ -278,7 +282,7 @@ private val tabs = listOf(
     Triple(Route.Home as Route, "Bugün", Icons.Rounded.WbSunny),
     Triple(Route.Tasks as Route, "Görevler", Icons.Rounded.TaskAlt),
     Triple(Route.Calendar as Route, "Takvim", Icons.Rounded.CalendarMonth),
-    Triple(Route.Library as Route, "Kitaplık", Icons.AutoMirrored_MenuBook),
+    Triple(Route.Okul as Route, "Okul", Icons.Rounded.School),
     Triple(Route.Profile as Route, "Daha", Icons.Rounded.GridView),
 )
 
@@ -356,6 +360,7 @@ fun Screen(r: Route) {
         Route.Quotes -> QuotesScreen()
         Route.Story -> StoryScreen()
         Route.Connect -> ConnectScreen()
+        Route.Okul -> OkulScreen()
     }
 }
 
