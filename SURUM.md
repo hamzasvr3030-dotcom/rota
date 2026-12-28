@@ -1,4 +1,3 @@
-- Eskiden taşı: İz ve Açık Defter yedeğini içeri alır (kayıtlar, teslimler, notlar, alışkanlıklar, günlük, gizli yazılar)
-- Köprü açıkken Açık Defter kayıtları, ödev teslimleri ve haftalık plan kendiliğinden gelir
-- Haftalık plan: çalışma ve takım saatlerin Bugün yolunda
-- Ekran süresi: son 7 gün, kilit açma sayısı, en çok kullanılan uygulamalar
+- Dicle Üniversitesi yönetmeliğine göre düzeltildi: geçme notu 60, finalden en az 60
+- Devamsızlık hakkı 15 haftaya göre; kaç hafta kaldığı da yazıyor
+- Alttan alınan dersler ayrı: devamını aldıysan yoklama sayılmaz

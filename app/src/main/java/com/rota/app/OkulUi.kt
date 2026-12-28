@@ -101,18 +101,19 @@ fun OkulScreen() {
 private fun NotKarti(ders: String, dersSec: () -> Unit) {
     val k = Store.data.okul; val n = OkulHesap.not(k, ders); var acik by remember(ders) { mutableStateOf<String?>(null) }
     fun yaz(f: (DersNot) -> DersNot) = Okul.kaydet { it.copy(notlar = it.notlar + (ders to f(OkulHesap.not(it, ders)))) }
-    val t = OkulHesap.toplam(n); val g = OkulHesap.gereken(n, k.gecme); val eksik = n.odev.any { it.not == null && it.yuzde > 0 }; val vizeYok = n.vize == null && n.vizeYuzde > 0
+    val t = OkulHesap.toplam(n); val g = OkulHesap.gereken(n, k.gecme, k.baraj); val eksik = n.odev.any { it.not == null && it.yuzde > 0 }; val vizeYok = n.vize == null && n.vizeYuzde > 0
     Kart(Tz.krem, Modifier.gir(), yatay = 20, dikey = 18) {
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(onClick = dersSec), verticalAlignment = Alignment.CenterVertically) { Yazi(ders, 17, Tz.zemin, true, Modifier.weight(1f, false), 1); Icon(Icons.Rounded.ExpandMore, "Ders seç", tint = Tz.zemin) }
-        val gecti = t != null && t >= k.gecme * 100
+        val gecti = OkulHesap.gecti(n, k.gecme, k.baraj); val barajda = t != null && t >= k.gecme * 100 && !gecti
         Row(verticalAlignment = Alignment.Bottom) {
-            Yazi(when { vizeYok -> "Vize notunu yaz"; t != null -> if (gecti) "Ortalaman, geçme notunun üstünde" else "Ortalaman, geçme notunun altında"; g!! > 100 -> "Final tek başına yetmiyor"; else -> "Geçmek için finalden en az" }, 17, Tz.zemin, modifier = Modifier.weight(1f).padding(bottom = 10.dp))
+            Yazi(when { vizeYok -> "Vize notunu yaz"; t != null -> if (gecti) "Geçtin, ortalaman" else if (barajda) "Ortalaman yetiyor ama finalden en az ${k.baraj} gerekiyor" else "Ortalaman, geçme notunun altında"; g!! > 100 -> "Final tek başına yetmiyor"; else -> "Geçmek için finalden en az" }, 17, Tz.zemin, modifier = Modifier.weight(1f).padding(bottom = 10.dp))
             Baslik(when { vizeYok -> "–"; t != null -> OkulHesap.ortalamaYazi(t); g!! > 100 -> "100+"; else -> "$g" }, boy = 84, renk = when { vizeYok -> Tz.yosun; t != null -> if (gecti) Tz.orman else Tz.kirmizi; g!! >= 70 -> Tz.kirmizi; g >= 50 -> Tz.kiremit; else -> Tz.orman }) }
         // yüzdelerin yolu: her parçanın genişliği payıdır
         Row(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(12.dp).clip(CircleShape)) { (listOf(n.vizeYuzde to Tz.kor) + n.odev.map { it.yuzde to Tz.sari } + (n.finYuzde to Tz.tepe1)).forEach { (y, r) -> if (y > 0) Box(Modifier.weight(y.toFloat()).fillMaxHeight().background(r)) } }
         NotSatiri("Vize", Tz.kor, n.vizeYuzde, n.vize, { acik = "v" }) { x -> yaz { it.copy(vize = x) } }
         n.odev.forEach { o -> key(o.id) { NotSatiri(o.ad, Tz.sari, o.yuzde, o.not, { acik = o.id }) { x -> yaz { d -> d.copy(odev = d.odev.map { if (it.id == o.id) it.copy(not = x) else it }) } } } }
         NotSatiri("Final", Tz.tepe1, n.finYuzde, n.fin, { acik = "f" }) { x -> yaz { it.copy(fin = x) } }
+        if (t == null && !vizeYok && g == k.baraj) Yazi("Finalden en az ${k.baraj} almak zorunlu", 14, Tz.kremYazi, modifier = Modifier.padding(top = 4.dp))
         if (eksik && !vizeYok) Yazi("Notu yazılmayan ödev şimdilik 0 sayılıyor", 14, Tz.kiremit, true, Modifier.padding(top = 4.dp))
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GenisDugme("Ödev ekle", Modifier.weight(1f), Tz.zemin, Tz.krem, 48, n.odev.sumOf { it.yuzde } < 100) { val o = Odev(ad = if (n.odev.isEmpty()) "Ödev" else "Ödev ${n.odev.size + 1}"); yaz { it.odevYaz(o) }; acik = o.id }
@@ -120,7 +121,7 @@ private fun NotKarti(ders: String, dersSec: () -> Unit) {
     }
     acik?.let { a -> Alttan({ acik = null }) { val o = n.odev.firstOrNull { it.id == a }
         when {
-            a == "g" -> { Baslik("Geçme notu", boy = 30); Secenek(k.gecme, listOf(40, 45, 50, 60), "") { x -> Okul.kaydet { it.copy(gecme = x.coerceIn(0, 100)) } } }
+            a == "g" -> { Baslik("Geçme notu", boy = 30); Secenek(k.gecme, listOf(50, 55, 60, 65), "") { x -> Okul.kaydet { it.copy(gecme = x.coerceIn(0, 100)) } }; Baslik("Finalden en az", boy = 30); Secenek(k.baraj, listOf(0, 45, 50, 60), "") { x -> Okul.kaydet { it.copy(baraj = x.coerceIn(0, 100)) } } }
             a == "v" -> { Baslik("Vizenin yüzdesi", boy = 30); Yazi("Değişen pay finale geçer. Final: %${n.finYuzde}", 16, Tz.soluk); Secenek(n.vizeYuzde, listOf(20, 30, 40, 50), "%") { x -> yaz { it.vizeYuzdesi(x) } } }
             a == "f" -> { Baslik("Finalin yüzdesi", boy = 30); Yazi("Değişen pay vizeye geçer. Vize: %${n.vizeYuzde}", 16, Tz.soluk); Secenek(n.finYuzde, listOf(40, 50, 60, 70), "%") { x -> yaz { it.finYuzdesi(x) } } }
             o != null -> { Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Tz.krem).padding(18.dp, 12.dp)) { SadeAlan(o.ad, { y -> yaz { d -> d.copy(odev = d.odev.map { if (it.id == a) it.copy(ad = y.take(40)) else it }) } }, "Ödevin adı", Modifier.fillMaxWidth(), 20, tekSatir = true, kalin = true) }
@@ -168,13 +169,17 @@ fun FinalEkrani() {
 @Composable
 private fun Devamsizlik() {
     val v = Okul.veri; val k = Store.data.okul; var duzen by remember { mutableStateOf<Ders?>(null) }
-    v.dersler.forEach { d -> val yok = k.yok[d.ad] ?: 0; val hak = Okul.hak(d.ad); val kal = hak - yok; val c = when { kal <= 0 -> RC.Red; kal <= d.saat -> Tz.turuncuAcik; else -> Tz.gok }
+    val zorunlu = v.dersler.filter { !it.alttan || it.ad in k.hak }; val alttan = v.dersler - zorunlu.toSet()
+    zorunlu.forEach { d -> val yok = k.yok[d.ad] ?: 0; val hak = Okul.hak(d.ad); val kal = hak - yok; val c = when { kal <= 0 -> RC.Red; kal <= d.saat -> Tz.turuncuAcik; else -> Tz.gok }
         Column(Modifier.padding(4.dp, 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f).clickable { duzen = d }) { Yazi(d.ad, 17, kalin = true, satir = 1); Yazi(when { kal < 0 -> "Hakkını ${-kal} saat aştın"
-            kal == 0 -> "Hakkın bitti"; else -> "$kal saat hakkın var" }, 15, c, true) }
+            kal == 0 -> "Hakkın bitti"; kal < d.saat -> "$kal saat hakkın var, bir haftaya yetmez"
+            else -> "$kal saat hakkın var, ${kal / d.saat} hafta" }, 15, c, true) }
                 YuvarlakDugme(Icons.Rounded.Remove, "${d.ad} bir saat azalt", boy = 40, yazi = if (yok > 0) Tz.krem else Tz.yosun) { if (yok > 0) Okul.yokEkle(d.ad, -1) }; Baslik("$yok", Modifier.widthIn(min = 40.dp).padding(horizontal = 8.dp), 26); YuvarlakDugme(Icons.Rounded.Add, "${d.ad} bir saat ekle", boy = 40) { Okul.yokEkle(d.ad, 1) } }
             Spacer(Modifier.height(8.dp)); Cubuk(if (hak <= 0) 1f else yok.toFloat() / hak, c) } }
-    Yazi("Hak, 14 haftada %30 sayılarak hesaplandı. Dersin hakkı farklıysa adına dokunup düzelt.", 14, Tz.soluk, modifier = Modifier.padding(4.dp, 8.dp))
+    if (alttan.isNotEmpty()) Kart(Tz.nav, Modifier.padding(top = 10.dp)) { Yazi("Alttan alınanlar", 17, kalin = true); Yazi("Devamını daha önce aldıysan yoklama sayılmaz. Devamsızlıktan kaldığın ders varsa dokun, takip edeyim.", 15, Tz.soluk)
+        FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { alttan.forEach { d -> Etiket(v.kisa(d.ad), Tz.cizgi, Tz.krem) { Okul.kaydet { it.copy(hak = it.hak + (d.ad to OkulHesap.hak(d.saat))) } } } } }
+    Yazi("Hak: 15 haftanın %30'u, ders saati olarak. Raporlu gün de sayılır. Dersin hakkı farklıysa adına dokunup düzelt.", 14, Tz.soluk, modifier = Modifier.padding(4.dp, 8.dp))
     duzen?.let { d ->
         var t by remember(d) { mutableStateOf(Okul.hak(d.ad).toString()) }
         AlertDialog(onDismissRequest = { duzen = null }, title = { Text(d.ad) }, text = { Field(t, { t = it.filter(Char::isDigit).take(3) }, "Devamsızlık hakkı (saat)", number = true) },

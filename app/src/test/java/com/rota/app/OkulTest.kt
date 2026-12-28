@@ -62,4 +62,11 @@ class OkulTest {
         for (y in -5..105) for (z in listOf(b, c)) { listOf(z.vizeYuzdesi(y), z.finYuzdesi(y), z.odevYaz(o.copy(yuzde = y)), z.odevYaz(Odev(yuzde = y))).forEach { n -> assertTrue(n.vizeYuzde >= 0 && n.finYuzde >= 0 && n.odev.all { it.yuzde >= 0 }) } }
         val k = OkulKayit(vize = mapOf("X" to 45), vizeYuzde = 50); assertEquals(45, OkulHesap.not(k, "X").vize); assertEquals(50, OkulHesap.not(k, "X").finYuzde)
     }
+
+    @Test fun dicleKurallari() {
+        assertEquals(listOf(9, 13, 18), listOf(2, 3, 4).map(OkulHesap::hak)); for (h in 1..6) { val top = h * 15; val y = OkulHesap.hak(h); assertTrue((top - y) * 100 >= top * 70); assertTrue((top - y - 1) * 100 < top * 70) }
+        val n = DersNot(45, 20, listOf(Odev(not = 90, yuzde = 20))); assertEquals(60, OkulHesap.gereken(n, 60, 60)); assertEquals(55, OkulHesap.gereken(n, 60, 0)); assertEquals(70, OkulHesap.gereken(DersNot(45), 60, 60))
+        assertTrue(OkulHesap.gecti(DersNot(60, fin = 60), 60, 60)); assertFalse(OkulHesap.gecti(DersNot(100, fin = 55), 60, 60)); assertFalse(OkulHesap.gecti(DersNot(40, fin = 60), 60, 60)); assertFalse(OkulHesap.gecti(DersNot(90), 60, 60))
+        assertEquals(60, OkulHesap.kuralGecir(OkulKayit(gecme = 50)).gecme); assertEquals(45, OkulHesap.kuralGecir(OkulKayit(gecme = 45)).gecme); assertEquals(50, OkulHesap.kuralGecir(OkulKayit(gecme = 50, kural = 1)).gecme)
+    }
 }

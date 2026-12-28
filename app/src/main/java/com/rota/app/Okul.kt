@@ -65,7 +65,11 @@ data class OkulKayit(
     /** ders → devamsızlık hakkı (saat); yoksa hesaplanır */
     val hak: Map<String, Int> = emptyMap(),
     val vizeYuzde: Int = 40,
-    val gecme: Int = 50,
+    val gecme: Int = 60,
+    /** finalden (ya da bütünlemeden) alınması gereken en düşük not */
+    val baraj: Int = 60,
+    /** 1: Dicle Üniversitesi yönetmeliğine geçildi (geçme 60, final barajı 60) */
+    val kural: Int = 0,
     /** finali geçilen dersler (bütünlemesi gösterilmez) */
     val gecti: List<String> = emptyList(),
 )
@@ -87,14 +91,17 @@ object OkulHesap {
 
     fun not(k: OkulKayit, ders: String): DersNot = k.notlar[ders] ?: DersNot(vize = k.vize[ders], vizeYuzde = k.vizeYuzde)
     /** Ödevler dahil, finalden gereken en düşük not. Finalin payı yoksa null. */
-    fun gereken(n: DersNot, gecme: Int): Int? = if (n.finYuzde <= 0) null else ceil((gecme * 100 - n.onPuan) / n.finYuzde.toDouble()).toInt().coerceAtLeast(0)
+    fun gereken(n: DersNot, gecme: Int, baraj: Int = 0): Int? = if (n.finYuzde <= 0) null else ceil((gecme * 100 - n.onPuan) / n.finYuzde.toDouble()).toInt().coerceAtLeast(baraj)
+    fun gecti(n: DersNot, gecme: Int, baraj: Int): Boolean = toplam(n).let { it != null && it >= gecme * 100 } && (n.finYuzde <= 0 || (n.fin ?: 0) >= baraj)
+    /** Eski örnek değer (50) kullanıcı değiştirmediyse yönetmelikteki 60 olur. */
+    fun kuralGecir(k: OkulKayit): OkulKayit = if (k.kural >= 1) k else k.copy(gecme = if (k.gecme == 50) 60 else k.gecme, baraj = 60, kural = 1)
     /** Dönem ortalaması × 100; final girilmediyse null. */
     fun toplam(n: DersNot): Int? = if (n.fin == null && n.finYuzde > 0) null else n.onPuan + (n.fin ?: 0) * n.finYuzde
     /** Aşağı yuvarlanır ki 49,96 "50" görünmesin. */
     fun ortalamaYazi(t: Int): String = "${t / 100}" + (t % 100 / 10).let { if (it == 0) "" else ",$it" }
 
-    /** 14 haftalık dönemde %30 devamsızlık hakkı, ders saati olarak. */
-    fun hak(haftalikSaat: Int) = haftalikSaat * 14 * 30 / 100
+    /** Yönetmelik: yarıyıl 15 hafta, derslerin en az %70'ine katılmak gerekir; kalan %30 haktır (saat). */
+    fun hak(haftalikSaat: Int) = haftalikSaat * 15 * 30 / 100
 
     fun dersler(v: OkulVeri, gun: LocalDate): List<DersAn> {
         val s = gun.toString()

@@ -39,6 +39,7 @@ object Store {
         }
         purgeTrash()
         data = Aktar.etkinlikTopla(data, today())
+        data = data.copy(okul = OkulHesap.kuralGecir(data.okul))
         importNotion(ctx)
     }
 
