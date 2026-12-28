@@ -179,23 +179,30 @@ object KopruProgram : Table {
 }
 
 // ============================ Ekran süresi ============================
-data class EkranGun(val ms: Long, val acma: Int, val uygulama: List<Pair<String, Long>>)
+/** ms: uygulamalarda geçen toplam; ev: ana ekranda geçen süre (toplama girmez). */
+data class EkranGun(val ms: Long, val acma: Int, val uygulama: List<Pair<String, Long>>, val ev: Long = 0)
 
 object Ekran {
-    /** tur: 1 öne geldi, 2/23 arkaya gitti, 16 ekran kapandı, 18 kilit açıldı */
-    data class Olay(val t: Long, val tur: Int, val pkg: String = "")
+    /** tur: 1 sayfa öne geldi, 2/23 sayfa arkaya gitti, 16 ekran kapandı, 18 kilit açıldı, 26/27 telefon kapandı/açıldı */
+    data class Olay(val t: Long, val tur: Int, val pkg: String = "", val sayfa: String = "")
 
-    /** Sıralı olaylardan süre: aynı anda tek uygulama öndedir, ekran kapanınca durur. */
-    fun hesap(l: List<Olay>, bas: Long, bit: Long, atla: Set<String>): EkranGun {
-        val s = HashMap<String, Long>(); var p: String? = null; var t0 = 0L; var acma = 0
-        fun kapat(t: Long) { val x = p; if (x != null && x !in atla) { val m = minOf(t, bit) - maxOf(t0, bas); if (m > 0) s[x] = (s[x] ?: 0) + m }; p = null }
+    /**
+     * Sıralı olaylardan süre. Uygulamanın en az bir sayfası öndeyken sayılır: yeni sayfa açıldıktan sonra
+     * eski sayfanın kapanma olayı gelir, bu yüzden sayfalar tek tek izlenir (yoksa süre erken kesilir).
+     */
+    fun hesap(l: List<Olay>, bas: Long, bit: Long, evler: Set<String>): EkranGun {
+        val s = HashMap<String, Long>(); val acik = HashMap<String, HashSet<String>>(); val t0 = HashMap<String, Long>(); var acma = 0
+        fun kapat(p: String, t: Long) { acik.remove(p); val b = t0.remove(p) ?: return; val m = minOf(t, bit) - maxOf(b, bas); if (m > 0) s[p] = (s[p] ?: 0) + m }
+        fun hepsi(t: Long) = acik.keys.toList().forEach { kapat(it, t) }
         for (o in l) when (o.tur) {
-            1 -> if (p != o.pkg) { kapat(o.t); p = o.pkg; t0 = o.t }
-            2, 23 -> if (p == o.pkg) kapat(o.t)
-            16 -> kapat(o.t)
+            1 -> { if (o.pkg !in acik) { acik[o.pkg] = HashSet(); t0[o.pkg] = o.t }; acik.getValue(o.pkg).add(o.sayfa) }
+            2, 23 -> acik[o.pkg]?.let { it.remove(o.sayfa); if (it.isEmpty()) kapat(o.pkg, o.t) }
+            16, 26, 27 -> hepsi(o.t)
             18 -> if (o.t in bas until bit) acma++
         }
-        kapat(bit); return EkranGun(s.values.sum(), acma, s.toList().sortedByDescending { it.second })
+        hepsi(bit)
+        val u = s.filterKeys { it !in evler }
+        return EkranGun(u.values.sum(), acma, u.toList().sortedByDescending { it.second }, s.filterKeys { it in evler }.values.sum())
     }
 
     @Suppress("DEPRECATION")
@@ -203,8 +210,8 @@ object Ekran {
 
     fun gun(ctx: Context, g: LocalDate): EkranGun {
         val z = ZoneId.systemDefault(); val a = g.atStartOfDay(z).toInstant().toEpochMilli(); val b = minOf(g.plusDays(1).atStartOfDay(z).toInstant().toEpochMilli(), System.currentTimeMillis())
-        val l = ArrayList<Olay>(); val e = UsageEvents.Event(); val q = ctx.getSystemService(UsageStatsManager::class.java).queryEvents(a - 3 * 3600_000L, b)
-        while (q != null && q.hasNextEvent()) { q.getNextEvent(e); if (e.eventType in listOf(1, 2, 23, 16, 18)) l += Olay(e.timeStamp, e.eventType, e.packageName.orEmpty()) }
+        val l = ArrayList<Olay>(); val e = UsageEvents.Event(); val q = ctx.getSystemService(UsageStatsManager::class.java).queryEvents(a - 6 * 3600_000L, b)
+        while (q != null && q.hasNextEvent()) { q.getNextEvent(e); if (e.eventType in listOf(1, 2, 23, 16, 18, 26, 27)) l += Olay(e.timeStamp, e.eventType, e.packageName.orEmpty(), e.className.orEmpty()) }
         val ev = ctx.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0).map { it.activityInfo.packageName }.toSet() + "com.android.systemui"
         return hesap(l, a, b, ev)
     }
@@ -223,12 +230,12 @@ object KopruEkran : Table {
 
 @Composable
 fun EkranEkrani() {
-    val ctx = LocalContext.current; var izin by remember { mutableStateOf(Ekran.izin(ctx)) }; LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { izin = Ekran.izin(ctx) }; val bg = LocalDate.now(); var sec by remember { mutableStateOf(bg) }
-    val hafta by produceState<Map<LocalDate, EkranGun>?>(null, izin) { value = if (!izin) null else withContext(Dispatchers.IO) { (6L downTo 0L).associate { bg.minusDays(it).let { g -> g to Ekran.gun(ctx, g) } } } }
+    val ctx = LocalContext.current; var izin by remember { mutableStateOf(Ekran.izin(ctx)) }; var tur by remember { mutableIntStateOf(0) }; LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { izin = Ekran.izin(ctx); tur++ }; val bg = LocalDate.now(); var sec by remember { mutableStateOf(bg) }
+    val hafta by produceState<Map<LocalDate, EkranGun>?>(null, izin, tur) { value = if (!izin) null else withContext(Dispatchers.IO) { (6L downTo 0L).associate { bg.minusDays(it).let { g -> g to Ekran.gun(ctx, g) } } } }
     Sayfa("Ekran süresi", if (izin) Fmt.longDay(sec.toEpochDay()) else "Telefonda geçen zaman") {
         if (!izin) { Kart(Tz.krem, Modifier.gir(), yatay = 20, dikey = 18) { Baslik("İzin gerekiyor", boy = 30, renk = Tz.zemin); Yazi("Açılan listede Rota'yı bul ve kullanım erişimini aç.", 17, Tz.zemin); GenisDugme("İzin ver", Modifier.fillMaxWidth().padding(top = 12.dp), Tz.zemin, Tz.krem) { runCatching { ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } } }; return@Sayfa }
         val h = hafta ?: run { Yazi("Hesaplanıyor", 17, Tz.soluk); return@Sayfa }; val e = h[sec] ?: return@Sayfa
-        Kart(Tz.krem, Modifier.gir(), yatay = 20, dikey = 18) { Baslik(Fmt.dur((e.ms / 60_000).toInt()), boy = 64, renk = Tz.zemin); Yazi("Kilidi ${e.acma} kez açtın", 17, Tz.zemin) }
+        Kart(Tz.krem, Modifier.gir(), yatay = 20, dikey = 18) { Baslik(Fmt.dur((e.ms / 60_000).toInt()), boy = 64, renk = Tz.zemin); Yazi("Kilidi ${e.acma} kez açtın", 17, Tz.zemin); if (e.ev >= 60_000) Yazi("Ana ekranda ${Fmt.dur((e.ev / 60_000).toInt())} daha var, toplama girmedi", 15, Tz.kremYazi) }
         val enb = h.values.maxOf { it.ms }.coerceAtLeast(1)
         Row(Modifier.padding(vertical = 18.dp).height(150.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) { h.forEach { (g, x) -> Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).combinedClickable { sec = g }, horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().height((110f * x.ms / enb).coerceAtLeast(6f).dp).clip(RoundedCornerShape(10.dp)).background(if (g == sec) Tz.turuncu else Tz.cizgi)); Yazi(Fmt.dow(g, true), 15, if (g == sec) Tz.krem else Tz.soluk, true, Modifier.padding(top = 6.dp), 1, TextAlign.Center) } } }

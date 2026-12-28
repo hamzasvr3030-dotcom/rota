@@ -49,8 +49,11 @@ class AktarTest {
     }
 
     @Test fun ekranSuresi() {
-        fun o(t: Long, k: Int, p: String = "") = Ekran.Olay(t, k, p)
-        val e = Ekran.hesap(listOf(o(50, 1, "a"), o(150, 1, "b"), o(151, 2, "a"), o(200, 16), o(300, 18), o(310, 1, "ev"), o(320, 1, "a"), o(400, 2, "a"), o(950, 1, "b")), 100, 1000, setOf("ev"))
-        assertEquals(mapOf("a" to 130L, "b" to 100L), e.uygulama.toMap()); assertEquals(230, e.ms); assertEquals(1, e.acma)
+        fun o(t: Long, k: Int, p: String = "", s: String = "") = Ekran.Olay(t, k, p, s)
+        val e = Ekran.hesap(listOf(o(50, 1, "a"), o(150, 2, "a"), o(150, 1, "b"), o(151, 23, "a"), o(200, 16), o(300, 18), o(310, 1, "ev"), o(320, 2, "ev"), o(320, 1, "a"), o(400, 2, "a"), o(950, 1, "b")), 100, 1000, setOf("ev"))
+        assertEquals(mapOf("a" to 130L, "b" to 100L), e.uygulama.toMap()); assertEquals(230, e.ms); assertEquals(1, e.acma); assertEquals(10, e.ev)
+        // uygulama içinde sayfa değişimi: eski sayfanın kapanışı yeni sayfa açıldıktan sonra gelir
+        val s = Ekran.hesap(listOf(o(0, 1, "a", "Liste"), o(100, 2, "a", "Liste"), o(105, 1, "a", "Video"), o(600, 23, "a", "Liste"), o(5000, 2, "a", "Video"), o(5400, 23, "a", "Video")), 0, 9000, emptySet()); assertEquals(100L + 4895, s.ms)
+        assertEquals(1000, Ekran.hesap(listOf(o(0, 1, "a"), o(1000, 26), o(5000, 27)), 0, 9000, emptySet()).ms)
     }
 }

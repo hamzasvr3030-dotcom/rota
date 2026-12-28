@@ -1,3 +1,4 @@
+- Ekran süresi düzeltildi: uygulama içinde sayfa değişince sayaç artık erken durmuyor
 - Dicle Üniversitesi yönetmeliğine göre düzeltildi: geçme notu 60, finalden en az 60
 - Devamsızlık hakkı 15 haftaya göre; kaç hafta kaldığı da yazıyor
 - Alttan alınan dersler ayrı: devamını aldıysan yoklama sayılmaz
