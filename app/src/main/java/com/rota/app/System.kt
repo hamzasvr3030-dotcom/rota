@@ -142,6 +142,8 @@ object Reminders {
         if (s.pazarOzeti) add(Uyari.pazar(ldt).ms(), "pazar", "")
         // ders ve sınav widget'ı sıradaki derse kendiliğinden geçsin
         OkulHesap.siradaki(Okul.veri, LocalDateTime.now())?.let { x -> add((if (x.basla.ms() > nowMs) x.basla.ms() else x.bitir.ms()) + 1000, "okulw", "") }
+        // yemek widget'ı öğün bitince sıradakine geçsin
+        OkulHesap.siradakiOgun(Okul.veri, LocalDateTime.now())?.let { (g, i) -> add(OkulHesap.ogunBiter(g, i).ms() + 1000, "okulw", "y") }
         prefs.edit().putStringSet("set", out).apply()
     }
 

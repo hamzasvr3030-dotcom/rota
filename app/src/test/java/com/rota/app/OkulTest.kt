@@ -69,4 +69,30 @@ class OkulTest {
         assertTrue(OkulHesap.gecti(DersNot(60, fin = 60), 60, 60)); assertFalse(OkulHesap.gecti(DersNot(100, fin = 55), 60, 60)); assertFalse(OkulHesap.gecti(DersNot(40, fin = 60), 60, 60)); assertFalse(OkulHesap.gecti(DersNot(90), 60, 60))
         assertEquals(60, OkulHesap.kuralGecir(OkulKayit(gecme = 50)).gecme); assertEquals(45, OkulHesap.kuralGecir(OkulKayit(gecme = 45)).gecme); assertEquals(50, OkulHesap.kuralGecir(OkulKayit(gecme = 50, kural = 1)).gecme)
     }
+
+    @Test fun bagilSistem() {
+        val k = BagilKural(); fun d(n: DersNot, t: Int? = null) = Bagil.durum(n, k, t)
+        assertEquals(BagilHal.VIZE_YOK, d(DersNot()).hal)
+        d(DersNot(50)).let { assertEquals(BagilHal.BEKLIYOR, it.hal); assertEquals(35, it.giris); assertEquals(67, it.kesin); assertNull(it.can) }
+        d(DersNot(20)).let { assertEquals(54, it.giris); assertEquals(87, it.kesin) }
+        // baraj: ham not 60'ı geçse de final 35 altıysa kalır
+        assertEquals(BagilHal.BARAJ, d(DersNot(100, fin = 34)).hal); assertEquals(BagilHal.GECTI, d(DersNot(100, fin = 35)).hal)
+        assertEquals(BagilHal.HAM, d(DersNot(40, fin = 39)).hal); assertEquals(BagilHal.CANDA, d(DersNot(40, fin = 40)).hal)
+        // T = 10·Z + 50
+        val n = DersNot(50, fin = 50, ort = 45.0, ss = 10.0); assertEquals(55.0, d(n).t!!, 1e-9); assertEquals(BagilHal.CANDA, d(n).hal)
+        assertEquals(BagilHal.CAN_GECTI, d(n, 55).hal); assertEquals(BagilHal.CAN_KALDI, d(n, 56).hal)
+        // çan notu düşürmez: 60 ve üstü, T ne olursa olsun geçer
+        assertEquals(BagilHal.GECTI, d(DersNot(60, fin = 60, ort = 75.0, ss = 5.0), 50).hal)
+        // çan uygulanmayan durumlar
+        listOf(n.copy(cansiz = true), n.copy(ort = 80.0), n.copy(ss = 0.0)).forEach { assertEquals(BagilHal.KALDI, d(it, 40).hal); assertNull(d(it).giris) }
+        // gereken final gerçekten yeter, bir eksiği yetmez
+        for (v in 0..100 step 5) for (t in listOf(40, 45, 50, 55)) { val x = DersNot(v, ort = 48.0, ss = 12.0); val f = d(x, t).can!!; if (f in 0..100) { assertTrue("$v $t $f", d(x.copy(fin = f), t).hal in setOf(BagilHal.GECTI, BagilHal.CAN_GECTI)); if (f > 0) assertFalse("$v $t $f", d(x.copy(fin = f - 1), t).hal in setOf(BagilHal.GECTI, BagilHal.CAN_GECTI)) } }
+        assertTrue(OkulKayit().bagil); assertNull(v.bagil.gecmeT)
+    }
+
+    @Test fun siradakiOgun() {
+        fun s(g: Int, sa: Int, dk: Int = 0) = OkulHesap.siradakiOgun(v, LocalDateTime.of(2026, 12, g, sa, dk))
+        assertEquals(LocalDate.of(2026, 12, 28) to 0, s(28, 7)); assertEquals(LocalDate.of(2026, 12, 28) to 1, s(28, 10)); assertEquals(LocalDate.of(2026, 12, 28) to 2, s(28, 14)); assertEquals(LocalDate.of(2026, 12, 29) to 0, s(28, 22))
+        assertEquals(LocalDate.of(2026, 12, 26) to 2, s(26, 12)); assertNull(OkulHesap.siradakiOgun(v, LocalDateTime.of(2027, 1, 1, 9, 0)))
+    }
 }

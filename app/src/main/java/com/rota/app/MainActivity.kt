@@ -182,6 +182,8 @@ class MainActivity : FragmentActivity() {
             "quick" -> { Nav.tab(Route.Home); Nav.go(Route.Ekle()) }
             "review" -> Nav.go(Route.WeekReview)
             "okul" -> Nav.tab(Route.Okul)
+            "yemek" -> { Nav.tab(Route.Okul); Nav.go(Route.Yemek) }
+            "hava" -> { Nav.tab(Route.Okul); Nav.go(Route.HavaDurumu) }
         }
     }
 

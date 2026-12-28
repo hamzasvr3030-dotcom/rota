@@ -68,6 +68,14 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_okul_info" />
         </receiver>
+        <receiver android:name=".YemekWidget" android:exported="true" android:label="ROTA · Yemek menüsü">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_yemek_info" />
+        </receiver>
+        <receiver android:name=".HavaWidget" android:exported="true" android:label="ROTA · Hava durumu">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_hava_info" />
+        </receiver>
         <receiver android:name=".SinavWidget" android:exported="true" android:label="ROTA · Final sayacı">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sinav_info" />

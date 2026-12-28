@@ -1,4 +1,8 @@
-- Ekran süresi düzeltildi: uygulama içinde sayfa değişince sayaç artık erken durmuyor
-- Dicle Üniversitesi yönetmeliğine göre düzeltildi: geçme notu 60, finalden en az 60
-- Devamsızlık hakkı 15 haftaya göre; kaç hafta kaldığı da yazıyor
-- Alttan alınan dersler ayrı: devamını aldıysan yoklama sayılmaz
+Bağıl sistem, yemek widget'ı ve hava widget'ı
+
+- Okul sayfası bağıl değerlendirmeye göre hesaplıyor: çana girmek ve çana bakmadan geçmek için finalden kaç gerektiği ayrı ayrı yazıyor
+- Sınıf ortalaması ve standart sapma girilebiliyor, T puanın çıkıyor
+- Bütün dersler tek listede: vize, final ve gereken not
+- Yeni widget: Yemek menüsü. Saate göre sıradaki öğünü ve ondan sonrakini gösteriyor
+- Yeni widget: Hava durumu. Şu an, dışarı çıkarken ne gerektiği ve sonraki dört gün
+- İstersen "Bağıl sistem" düğmesinden mutlak sisteme dönebilirsin

@@ -33,6 +33,7 @@ data class OkulVeri(
     val tatil: List<String> = emptyList(),
     val sinavlar: List<Sinav> = emptyList(),
     val yemek: Map<String, AyMenu> = emptyMap(),
+    val bagil: BagilKural = BagilKural(),
 )
 
 /** Kullanıcının kendi girdikleri; Rota yedeğine dahildir. */
@@ -40,7 +41,9 @@ data class OkulVeri(
 
 /** Bir dersin notları. Final yüzdesi saklanmaz: vize ve ödevlerden artandır, toplam hep 100 olur. */
 @Serializable
-data class DersNot(val vize: Int? = null, val vizeYuzde: Int = 40, val odev: List<Odev> = emptyList(), val fin: Int? = null) {
+data class DersNot(val vize: Int? = null, val vizeYuzde: Int = 40, val odev: List<Odev> = emptyList(), val fin: Int? = null,
+    /** bağıl sistem: sınıfın ham not ortalaması ve standart sapması; cansiz: bu derste çan uygulanmıyor */
+    val ort: Double? = null, val ss: Double? = null, val cansiz: Boolean = false) {
     val finYuzde: Int get() = 100 - vizeYuzde - odev.sumOf { it.yuzde }
     /** Finalden önce toplanan puan (yüzde ile çarpılmış); girilmeyen ödev 0 sayılır. */
     val onPuan: Int get() = (vize ?: 0) * vizeYuzde + odev.sumOf { (it.not ?: 0) * it.yuzde }
@@ -70,6 +73,10 @@ data class OkulKayit(
     val baraj: Int = 60,
     /** 1: Dicle Üniversitesi yönetmeliğine geçildi (geçme 60, final barajı 60) */
     val kural: Int = 0,
+    /** bağıl değerlendirme (çan) açık mı; kapalıyken yukarıdaki geçme notu ve baraj geçerlidir */
+    val bagil: Boolean = true,
+    /** C2 (CC) için gereken T puanı; elle girilirse listedekinin yerine geçer */
+    val gecmeT: Int? = null,
     /** finali geçilen dersler (bütünlemesi gösterilmez) */
     val gecti: List<String> = emptyList(),
 )
@@ -127,6 +134,12 @@ object OkulHesap {
         val m = v.yemek["%04d-%02d".format(gun.year, gun.monthValue)] ?: return emptyList()
         return listOf(m.k, m.o, m.a)[ogun].getOrNull(gun.dayOfMonth - 1).orEmpty().split('|').filter { it.isNotBlank() }
     }
+
+    /** Şu an sürecek ya da sıradaki öğün: gün ve öğün (0 kahvaltı 10.00, 1 öğle 14.00, 2 akşam 22.00'ye kadar). Yedi gün içinde liste yoksa null. */
+    fun siradakiOgun(v: OkulVeri, simdi: LocalDateTime): Pair<LocalDate, Int>? =
+        (0L..7L).asSequence().flatMap { g -> (0..2).asSequence().map { simdi.toLocalDate().plusDays(g) to it } }
+            .firstOrNull { (g, i) -> ogunBiter(g, i) > simdi && yemek(v, g, i).isNotEmpty() }
+    fun ogunBiter(g: LocalDate, i: Int): LocalDateTime = g.atTime(listOf(10, 14, 22)[i], 0)
 
     /** Elimizdeki son menü gününe kaç gün kaldı; menü yoksa -1. */
     fun menuBiter(v: OkulVeri, gun: LocalDate): Long {
@@ -189,6 +202,8 @@ object Okul {
         c.connectTimeout = 8000; c.readTimeout = 10000
         try { if (c.responseCode == 200) c.inputStream.bufferedReader().readText() else null } finally { c.disconnect() }
     }.getOrNull()
+
+    fun bagil(ders: String): BagilDurum = Store.data.okul.let { Bagil.durum(OkulHesap.not(it, ders), veri.bagil, it.gecmeT ?: veri.bagil.gecmeT) }
 
     fun hak(ders: String): Int = Store.data.okul.hak[ders] ?: OkulHesap.hak(veri.dersler.firstOrNull { it.ad == ders }?.saat ?: 3)
 

@@ -588,7 +588,7 @@ object Widgets {
     fun refreshAll(ctx: Context) {
         RotaWidget.updateAll(ctx)
         val mgr = AppWidgetManager.getInstance(ctx)
-        listOf(OkulWidget::class.java, SinavWidget::class.java, YolWidget::class.java, HabitWidget::class.java, FocusWidget::class.java, AddWidget::class.java).forEach { c ->
+        listOf(OkulWidget::class.java, YemekWidget::class.java, HavaWidget::class.java, SinavWidget::class.java, YolWidget::class.java, HabitWidget::class.java, FocusWidget::class.java, AddWidget::class.java).forEach { c ->
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, c))
             if (ids.isNotEmpty()) ctx.sendBroadcast(Intent(ctx, c).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids))
         }
