@@ -274,6 +274,7 @@ fun SecimEkrani(tur: String, ilk: String) {
         "aliskanlik" -> d.habits.filter { !it.archived }.map { Oge(it.id, it.name, it.freq.label) }
         "gunluk" -> GunlukDepo.hepsi.map { Oge(it.id, it.title.ifBlank { it.body.take(80) }.ifBlank { Ruh.ad(it.mood) }, Fmt.longDay(it.day)) }
         "harcama" -> d.butce.kalem.filter { it.sil == null }.sortedByDescending { it.at }.map { Oge(it.id, ButceHesap.tl(it.tutar) + " " + it.not, "${it.kat}, ${Fmt.day(it.day)}") }
+        "program" -> d.program.sortedWith(compareBy({ it.gun }, { it.bas })).map { Oge(it.id, it.ad, "${listOf("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")[it.gun - 1]} ${Fmt.time(it.bas)} – ${Fmt.time(it.bit)}") }
         "not" -> d.notes.sortedByDescending { it.updated }.map { Oge(it.id, it.title, it.body.take(60)) }
         "kitap" -> d.books.map { Oge(it.id, it.title, it.author) }
         else -> d.media.map { Oge(it.id, it.title, it.type.label) }
@@ -282,8 +283,8 @@ fun SecimEkrani(tur: String, ilk: String) {
     val hep = l.isNotEmpty() && sec.size == l.size
     fun bitti(m: String, geri: (() -> Unit)? = null) { sec = emptySet(); Nav.back(); Reminders.rescheduleAll(ctx); Snack.show(m, geri) }
     fun sil() { val ids = sec; val n = ids.size; val cop0 = d.trash.map { it.id }.toSet()
-        when (tur) { "gorev" -> ids.forEach(Store::deleteTask); "aliskanlik" -> ids.forEach(Store::deleteHabit); "gunluk" -> GunlukDepo.sil(ids); "harcama" -> ButceHesap.sil(ids); "not" -> ids.forEach(Store::deleteNote); "kitap" -> ids.forEach { Store.deleteBook(it, true) }; else -> ids.forEach(Store::deleteMedia) }
-        bitti("$n kayıt çöp kutusunda") { when (tur) { "gunluk" -> GunlukDepo.geriAl(ids); "harcama" -> ButceHesap.sil(ids, true); else -> Store.data.trash.filter { it.id !in cop0 }.forEach(Store::restoreTrash) } } }
+        when (tur) { "gorev" -> ids.forEach(Store::deleteTask); "aliskanlik" -> ids.forEach(Store::deleteHabit); "gunluk" -> GunlukDepo.sil(ids); "harcama" -> ButceHesap.sil(ids); "program" -> Store.update { x -> x.copy(program = x.program.filter { it.id !in ids }) }; "not" -> ids.forEach(Store::deleteNote); "kitap" -> ids.forEach { Store.deleteBook(it, true) }; else -> ids.forEach(Store::deleteMedia) }
+        bitti(if (tur == "program") "$n blok silindi" else "$n kayıt çöp kutusunda") { when (tur) { "program" -> Store.update { x -> x.copy(program = x.program + d.program.filter { it.id in ids }) }; "gunluk" -> GunlukDepo.geriAl(ids); "harcama" -> ButceHesap.sil(ids, true); else -> Store.data.trash.filter { it.id !in cop0 }.forEach(Store::restoreTrash) } } }
     Column(Modifier.fillMaxSize().background(Tz.zemin).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) { Baslik(if (sec.isEmpty()) "Seç" else "${sec.size} seçildi", Modifier.weight(1f)); GenisDugme(if (hep) "Bırak" else "Tümünü seç", renk = Tz.kart, yazi = Tz.krem, boy = 48) { sec = if (hep) emptySet() else l.map { it.id }.toSet() } }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { items(l, key = { it.id }) { o -> val x = o.id in sec
@@ -416,7 +417,7 @@ fun AraEkrani(etiket: String?) {
         Baslik("Bölümler", Modifier.padding(4.dp, 8.dp), 27)
         izgara(listOf(Triple("Takvim", Icons.Rounded.CalendarMonth, Route.MonthCal), Triple("Finaller", Icons.Rounded.Flag, Route.Finaller), Triple("Alışkanlık", Icons.Rounded.Autorenew, Route.Aliskanlik), Triple("Bütçe", Icons.Rounded.CreditCard, Route.Butce), Triple("Görevler", Icons.Rounded.Check, Route.Tasks), Triple("Yemek", Icons.Rounded.Restaurant, Route.Yemek), Triple("Hava", Icons.Rounded.Umbrella, Route.HavaDurumu), Triple("Pazar özeti", Icons.Rounded.Landscape, Route.Pazar), Triple("Ayarlar", Icons.Rounded.Settings, Route.Settings)))
         Baslik("Diğerleri", Modifier.padding(4.dp, 8.dp), 27)
-        izgara(listOf(Triple("Kitaplık", Icons.Rounded.LocalLibrary, Route.Library), Triple("İzleme", Icons.Rounded.PlayCircle, Route.Watch), Triple("Notlar", Icons.Rounded.StickyNote2, Route.Notes), Triple("Gün planı", Icons.Rounded.ViewAgenda, Route.Calendar), Triple("Hedefler", Icons.Rounded.TrackChanges, Route.GoalTree), Triple("İstatistik", Icons.Rounded.BarChart, Route.Stats), Triple("Çöp kutusu", Icons.Rounded.DeleteOutline, Route.Trash), Triple("Yedek", Icons.Rounded.Save, Route.DataMgmt), Triple("Tümü", Icons.Rounded.GridView, Route.Profile)))
+        izgara(listOf(Triple("Kitaplık", Icons.Rounded.LocalLibrary, Route.Library), Triple("İzleme", Icons.Rounded.PlayCircle, Route.Watch), Triple("Notlar", Icons.Rounded.StickyNote2, Route.Notes), Triple("Haftalık plan", Icons.Rounded.ViewAgenda, Route.Program), Triple("Ekran", Icons.Rounded.PhoneAndroid, Route.EkranSuresi), Triple("Gün planı", Icons.Rounded.CalendarViewDay, Route.Calendar), Triple("Hedefler", Icons.Rounded.TrackChanges, Route.GoalTree), Triple("İstatistik", Icons.Rounded.BarChart, Route.Stats), Triple("Çöp kutusu", Icons.Rounded.DeleteOutline, Route.Trash), Triple("Eskiden taşı", Icons.Rounded.MoveToInbox, Route.Aktar), Triple("Yedek", Icons.Rounded.Save, Route.DataMgmt), Triple("Tümü", Icons.Rounded.GridView, Route.Profile)))
     }
 }
 
@@ -435,11 +436,11 @@ fun AyarEkrani() {
         AnahtarKart("Pazar özeti", "Pazar 20:00'de bildirim", s.pazarOzeti, Modifier.gir(4)) { v -> yaz { it.copy(pazarOzeti = v) } }
         AnahtarKart("Hareketli arayüz", "Kapatınca ekran sabit kalır", !s.reduceMotion, Modifier.gir(5)) { v -> Store.settings { it.copy(reduceMotion = !v) } }
         AnahtarKart("Google Takvim", "Etkinliklerin takvimde görünür", s.takvimOku, Modifier.gir(6)) { v -> if (!v) Store.settings { it.copy(takvimOku = false) } else if (Takvim.izin(ctx)) Store.settings { it.copy(takvimOku = true) } else izin.launch(Manifest.permission.READ_CALENDAR) }
-        listOf(Triple("Çöp kutusu", "Silinenler 30 gün bekler", Route.Trash), Triple("Diğer ayarlar", "Bildirim saatleri, kilit, yazı boyutu, kategoriler", Route.SettingsAll)).forEach { (a, b, r) ->
+        listOf(Triple("Eskiden taşı", "İz, Açık Defter ve Seyir", Route.Aktar), Triple("Çöp kutusu", "Silinenler 30 gün bekler", Route.Trash), Triple("Diğer ayarlar", "Bildirim saatleri, kilit, yazı boyutu, kategoriler", Route.SettingsAll)).forEach { (a, b, r) ->
             Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(RoundedCornerShape(20.dp)).background(Tz.kart).clickable { Nav.go(r) }.padding(18.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Yazi(a, 18, kalin = true); Yazi(b, 15, Tz.soluk) }; Icon(Icons.Rounded.ChevronRight, null, tint = Tz.soluk) } }
     }
 }
 
 @Composable
 fun KopruKurEkrani() = Column(Modifier.fillMaxSize().background(Tz.zemin)) { ScreenHeader("Köprü kurulumu", back = { Nav.back() }); Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { kopru.sync.KopruCard(KOPRU_NE) } }
-const val KOPRU_NE = "Köprü'ye giden: görevler (başlık, not, tarih, saat, öncelik, kategori, durum) ve günlük kayıtların. Günlük, İz ile aynı yeri kullanır; Köprü'yü Claude'a bağladıysan Claude oradan okuyabilir. Bütçe, alışkanlık ve odak telefonda kalır."
+const val KOPRU_NE = "Köprü'ye giden: görevler (başlık, not, tarih, saat, öncelik, kategori, durum), ödev teslimleri, günlük kayıtların (gizliler hariç) ve izin verdiysen günlük ekran süresi ile en çok açtığın 5 uygulama. Günlük, İz ile aynı yeri kullanır; Köprü'yü Claude'a bağladıysan Claude oradan okuyabilir. Bütçe, alışkanlık ve odak telefonda kalır."

@@ -38,6 +38,7 @@ object Store {
             try { read(bak) } catch (_: Exception) { RotaData() }
         }
         purgeTrash()
+        data = Aktar.etkinlikTopla(data, today())
         importNotion(ctx)
     }
 

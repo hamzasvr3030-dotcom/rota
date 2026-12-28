@@ -316,6 +316,8 @@ data class AppSettings(
     val pazarOzeti: Boolean = true,
     val gunlukKilit: Boolean = false,
     val takvimOku: Boolean = false,
+    /** eski uygulama → verisinin taşındığı gün */
+    val aktarilan: Map<String, Long> = emptyMap(),
     val reviewDay: Int = 7,
 )
 
@@ -370,6 +372,7 @@ data class RotaData(
     // 3.0
     val gunluk: List<Gunluk> = emptyList(),
     val butce: Butce = Butce(),
+    val program: List<Blok> = emptyList(),
 )
 
 @Serializable

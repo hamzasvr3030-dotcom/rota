@@ -17,7 +17,7 @@ import org.json.JSONObject
 object KopruRota : Table {
     override val path = "rota/tasks"
 
-    private fun syncable(t: Task) = t.status != TaskStatus.ARCHIVED
+    private fun syncable(t: Task) = t.status != TaskStatus.ARCHIVED && !t.source.startsWith("teslim:")
     private fun prio(p: Priority) = when (p) { Priority.LOW -> 1; Priority.MID -> 2; Priority.HIGH -> 3 }
     private fun prio(n: Int) = when (n) { 1 -> Priority.LOW; 3 -> Priority.HIGH; else -> Priority.MID }
     private fun hm(m: Int) = "%02d:%02d".format(m / 60, m % 60)

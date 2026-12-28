@@ -30,6 +30,8 @@ data class Gunluk(
     val created: Long = now(), val updated: Long = now(),
     /** silindiyse zamanı; 30 gün geri alınabilir */
     val sil: Long? = null,
+    /** İz'de gizlenen yazı: Köprü'ye gitmez, yalnız günlük kilidi açıkken görünür */
+    val gizli: Boolean = false,
 )
 
 @Serializable data class Harcama(val id: String = newId(), val day: Long = today(), val tutar: Double, val kat: String = "Diğer", val not: String = "", val at: Long = now(), val sil: Long? = null)
@@ -47,7 +49,7 @@ object Ruh {
 }
 
 object GunlukDepo {
-    val hepsi: List<Gunluk> get() = Store.data.gunluk.filter { it.sil == null }.sortedWith(compareByDescending<Gunluk> { it.day }.thenByDescending { it.time })
+    val hepsi: List<Gunluk> get() = Store.data.gunluk.filter { it.sil == null && (!it.gizli || (Store.s.gunlukKilit && Kilit.acik)) }.sortedWith(compareByDescending<Gunluk> { it.day }.thenByDescending { it.time })
     fun kaydet(g: Gunluk) = Store.update { d -> val n = g.copy(updated = now()); d.copy(gunluk = if (d.gunluk.any { it.id == g.id }) d.gunluk.map { if (it.id == g.id) n else it } else d.gunluk + n) }
     fun sil(ids: Set<String>) = Store.update { d -> val t = now(); d.copy(gunluk = d.gunluk.map { if (it.id in ids) it.copy(sil = t, updated = t) else it }) }
     fun geriAl(ids: Set<String>) = Store.update { d -> d.copy(gunluk = d.gunluk.map { if (it.id in ids) it.copy(sil = null, updated = now()) else it }) }
@@ -57,7 +59,7 @@ object GunlukDepo {
 object KopruGunluk : Table {
     override val path = "iz/entries"
     override val sendDeletes = false
-    override suspend fun local(): List<JSONObject> = Store.data.gunluk.map { e ->
+    override suspend fun local(): List<JSONObject> = Store.data.gunluk.filter { !it.gizli }.map { e ->
         if (e.sil != null) JSONObject().put("id", e.id).put("updated", e.updated).put("deleted", 1)
         else JSONObject().put("id", e.id).put("created", e.created).put("updated", e.updated).put("day", Kopru.dayStr(e.day)).put("time", e.time).put("title", e.title).put("body", e.body)
             .put("mood", e.mood ?: JSONObject.NULL).put("tags", JSONArray(e.tags)).put("source", "iz")

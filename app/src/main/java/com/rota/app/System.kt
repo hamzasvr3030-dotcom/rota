@@ -50,7 +50,7 @@ class RotaApp : Application() {
     override fun onCreate() {
         super.onCreate(); appCtx = this; Store.init(this)
         Okul.init(this); Hava.init(this)
-        kopru.sync.Kopru.init(this) { listOf(KopruRota, KopruRotaCats, KopruGunluk) }
+        kopru.sync.Kopru.init(this) { listOf(KopruRota, KopruRotaCats, KopruGunluk, KopruTeslim, KopruDefter, KopruProgram, KopruEkran) }
         Odak.yukle(this)
         // odak sürerken ekranın kapalı kaldığı süre "telefonda" sayılmaz
         ContextCompat.registerReceiver(this, object : BroadcastReceiver() {

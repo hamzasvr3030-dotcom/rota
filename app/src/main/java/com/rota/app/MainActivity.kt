@@ -89,7 +89,7 @@ sealed interface Route {
     data object Gunluk : Route; data class GunlukYaz(val id: String? = null, val ses: Boolean = false) : Route
     data class Ekle(val tur: String? = null) : Route; data class Secim(val tur: String, val ilk: String = "") : Route
     data object Finaller : Route; data object Yemek : Route; data object HavaDurumu : Route; data object Butce : Route; data object Aliskanlik : Route; data object Pazar : Route
-    data object SettingsAll : Route; data object KopruKur : Route
+    data object SettingsAll : Route; data object KopruKur : Route; data object Aktar : Route; data object EkranSuresi : Route; data object Program : Route
 }
 
 object Nav {
@@ -301,7 +301,7 @@ private fun Feature(icon: ImageVector, c: Color, t: String, s: String) {
 }
 
 /** Alt çubuğun göründüğü ekranlar; yazma, ekleme, seçme ve ayrıntılar tam ekrandır. */
-private fun cubuklu(r: Route) = when (r) { Route.Home, Route.Okul, Route.Gunluk, is Route.Focus, Route.Tasks, Route.Library, Route.Watch, Route.Profile, Route.MonthCal, Route.Finaller, Route.Yemek, Route.HavaDurumu, Route.Butce, Route.Aliskanlik, Route.Pazar, is Route.Search, Route.Settings, Route.Calendar -> true; else -> false }
+private fun cubuklu(r: Route) = when (r) { Route.Home, Route.Okul, Route.Gunluk, is Route.Focus, Route.Tasks, Route.Library, Route.Watch, Route.Profile, Route.MonthCal, Route.Finaller, Route.Yemek, Route.HavaDurumu, Route.Butce, Route.Aliskanlik, Route.Pazar, is Route.Search, Route.Settings, Route.Calendar, Route.EkranSuresi, Route.Program, Route.Aktar -> true; else -> false }
 
 @Composable
 fun AppShell() {
@@ -353,6 +353,9 @@ fun Screen(r: Route) {
         Route.Settings -> AyarEkrani()
         Route.SettingsAll -> SettingsScreen()
         Route.KopruKur -> KopruKurEkrani()
+        Route.Aktar -> AktarEkrani()
+        Route.EkranSuresi -> EkranEkrani()
+        Route.Program -> ProgramEkrani()
         Route.DataMgmt -> DataScreen()
         Route.Tags -> TagsScreen()
         Route.Collections -> CollectionsScreen()

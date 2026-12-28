@@ -57,6 +57,8 @@ interface Table {
     val sendDeletes: Boolean get() = !pullOnly
     /** false ise bu tur atlanır (ör. İz'de sahte günlük açıkken ya da veri okunamadıysa). */
     fun active(): Boolean = true
+    /** true ise sunucunun bu tabloyu reddetmesi öteki tabloların eşitlenmesini durdurmaz. */
+    val optional: Boolean get() = false
     suspend fun local(): List<JSONObject>
     suspend fun apply(rows: List<JSONObject>)
 }
@@ -117,6 +119,7 @@ object Kopru {
             for (t in tables()) {
                 if (!withContext(Dispatchers.Main) { t.active() }) continue
                 val key = t.path.replace('/', '_')
+                try {
                 // 1) çek
                 if (!t.pushOnly) {
                     var cursor = sp.getString("cur_$key", "0") ?: "0"
@@ -153,6 +156,7 @@ object Kopru {
                     sp.edit().putLong("mark_$key", maxOf(mark, changed.maxOfOrNull { it.optLong("updated") } ?: mark)).apply()
                 }
                 pushed += changed.size; deleted += gone.size
+                } catch (e: HttpError) { if (!t.optional) throw e }
             }
             withContext(Dispatchers.Main) { version++ }
             val time = SimpleDateFormat("d MMM HH:mm", Locale("tr")).format(Date())

@@ -50,7 +50,7 @@ fun simdi(): LocalDateTime {
 @Composable
 private fun akis(): State<Float> = dongu(2200)
 
-private data class Durak(val bas: Int, val bit: Int, val ust: String, val ad: String, val tur: Int, val gorev: String? = null, val bitti: Boolean = false, val ac: () -> Unit)
+private data class Durak(val bas: Int, val bit: Int, val ust: String, val ad: String, val tur: Int, val gorev: String? = null, val odak: Boolean = false, val bitti: Boolean = false, val ac: () -> Unit)
 
 private fun yolParcasi(a: Float, h: Float) = Path().apply { moveTo(60f, 0f); cubicTo(60f, h * .2f, a, h * .25f, a, h / 2); cubicTo(a, h * .75f, 60f, h * .8f, 60f, h) }
 
@@ -58,13 +58,14 @@ private fun yolParcasi(a: Float, h: Float) = Path().apply { moveTo(60f, 0f); cub
 @Composable
 fun GunYolu() {
     val n = simdi(); val dk = n.hour * 60 + n.minute; val v = Okul.veri; val gun = n.toLocalDate(); val d = Store.data
-    val duraklar = remember(v, d.tasks, d.blocks, d.gunluk, gun) {
+    val duraklar = remember(v, d.tasks, d.blocks, d.gunluk, d.program, gun) {
         val y = listOf(Triple(0, 8 * 60, "yurtta kahvaltı"), Triple(1, 12 * 60, "okulda öğle yemeği"), Triple(2, 18 * 60, "yurtta akşam yemeği")).mapNotNull { (i, s, ad) ->
             OkulHesap.ana(OkulHesap.yemek(v, gun, i)).takeIf { it.isNotBlank() }?.let { Durak(s, s + 60, "${Fmt.time(s)}, $ad", it, 0) { Nav.go(Route.Yemek) } } }
         val ders = OkulHesap.dersler(v, gun).map { Durak(it.bas, it.bit, "${Fmt.time(it.bas)} – ${Fmt.time(it.bit)}", it.ders, 1) { Nav.tab(Route.Okul) } }
-        val isler = dayItems(gun.toEpochDay(), d).map { x -> Durak(x.start, x.end, "${Fmt.time(x.start)}, ${if (x.task != null) "görev" else "plan"}", x.title, 2, x.task?.id, x.task?.status == TaskStatus.DONE) { x.task?.let { Nav.go(Route.TaskDetail(it.id)) } ?: Nav.go(Route.Calendar) } }
+        val isler = dayItems(gun.toEpochDay(), d).map { x -> Durak(x.start, x.end, "${Fmt.time(x.start)}, ${if (x.task == null) "plan" else if (Aktar.ETKINLIK in x.task.tags) "etkinlik" else "görev"}", x.title, 2, x.task?.id, x.task != null && Aktar.ETKINLIK !in x.task.tags, x.task?.status == TaskStatus.DONE) { x.task?.let { Nav.go(Route.TaskDetail(it.id)) } ?: Nav.go(Route.Calendar) } }
+        val plan = d.program.filter { it.gun == gun.dayOfWeek.value }.map { Durak(it.bas, it.bit, "${Fmt.time(it.bas)} – ${Fmt.time(it.bit)}" + if (it.calisma) ", çalışma" else "", it.ad, 2, null, it.calisma) { Nav.go(Route.Program) } }
         val yazi = d.gunluk.firstOrNull { it.sil == null && it.day == gun.toEpochDay() }
-        (y + ders + isler).sortedBy { it.bas } + Durak(22 * 60 + 30, 24 * 60, "22:30, günün sonu", if (yazi == null) "Günlüğünü yaz" else "Günlüğün yazıldı", 3, bitti = yazi != null) { Nav.go(Route.GunlukYaz(yazi?.id)) } }
+        (y + ders + isler + plan).sortedBy { it.bas } + Durak(22 * 60 + 30, 24 * 60, "22:30, günün sonu", if (yazi == null) "Günlüğünü yaz" else "Günlüğün yazıldı", 3, bitti = yazi != null) { Nav.go(Route.GunlukYaz(yazi?.id)) } }
     val ok = duraklar.indexOfFirst { dk < it.bit }; val faz = akis()
     Column(Modifier.fillMaxWidth()) { duraklar.forEachIndexed { i, x ->
         val durum = when { ok == -1 || i < ok -> -1; i == ok && dk >= x.bas -> 0; else -> 1 }; val f = if (i != ok) 0f else if (durum == 0) ((dk - x.bas).toFloat() / (x.bit - x.bas)).coerceIn(.12f, .88f) else .1f
@@ -79,7 +80,7 @@ fun GunYolu() {
                 Baslik(x.ad, Modifier.padding(vertical = 8.dp), 31, Tz.zemin); Cubuk((dk - x.bas).toFloat() / (x.bit - x.bas), Tz.kor, Tz.kremCizgi, 8)
             } else Row(Modifier.weight(1f).heightIn(min = 92.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Yazi(x.ust, 14, Tz.soluk); Yazi(x.ad, if (durum < 0) 18 else 20, if (durum < 0 || x.bitti) Tz.soluk else Tz.krem, durum >= 0, satir = 2) }
-                if (x.gorev != null && !x.bitti) GenisDugme("Odak", Modifier.padding(start = 10.dp), Tz.gok, Tz.gece, 44) { Nav.tab(Route.Focus(x.gorev)) }
+                if (x.odak && !x.bitti) GenisDugme("Odak", Modifier.padding(start = 10.dp), Tz.gok, Tz.gece, 44) { Nav.tab(Route.Focus(x.gorev)) }
             } } } }
 }
 

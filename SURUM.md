@@ -1,5 +1,4 @@
-- Okul: her ders için vize, ödev ve final notu ayrı ayrı girilir
-- İstediğin kadar ödev ekle; adını, notunu ve yüzdesini seç
-- Vize, ödev ve final yüzdeleri seçilebilir, toplam hep 100 kalır
-- Finali girince ortalaman çıkar, girmeden önce finalden gereken not
-- Yeni logo: turuncu yol
+- Eskiden taşı: İz ve Açık Defter yedeğini içeri alır (kayıtlar, teslimler, notlar, alışkanlıklar, günlük, gizli yazılar)
+- Köprü açıkken Açık Defter kayıtları, ödev teslimleri ve haftalık plan kendiliğinden gelir
+- Haftalık plan: çalışma ve takım saatlerin Bugün yolunda
+- Ekran süresi: son 7 gün, kilit açma sayısı, en çok kullanılan uygulamalar
