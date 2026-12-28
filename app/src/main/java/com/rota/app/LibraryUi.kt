@@ -68,6 +68,7 @@ fun LibraryScreen() {
     }.sortedWith(compareBy<Book> { it.status != BookStatus.READING }.thenByDescending { it.updated })
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Kitaplık") {
+            IconButton(onClick = { Nav.go(Route.Secim("kitap")) }) { Icon(Icons.Rounded.Checklist, "Çoklu seç") }
             IconButton(onClick = { searching = !searching; if (!searching) LibState.q = "" }) { Icon(if (searching) Icons.Rounded.Close else Icons.Rounded.Search, "Ara") }
         }
         if (searching) Field(LibState.q, { LibState.q = it }, "Kitap, yazar ya da seri ara", Modifier.padding(horizontal = 16.dp, vertical = 4.dp))

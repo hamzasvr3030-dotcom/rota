@@ -50,7 +50,12 @@ class RotaApp : Application() {
     override fun onCreate() {
         super.onCreate(); appCtx = this; Store.init(this)
         Okul.init(this); Hava.init(this)
-        kopru.sync.Kopru.init(this) { listOf(KopruRota, KopruRotaCats) }
+        kopru.sync.Kopru.init(this) { listOf(KopruRota, KopruRotaCats, KopruGunluk) }
+        Odak.yukle(this)
+        // odak sürerken ekranın kapalı kaldığı süre "telefonda" sayılmaz
+        ContextCompat.registerReceiver(this, object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) { if (Odak.suruyor && Odak.calisma) { Odak.sayac.ekran(System.currentTimeMillis(), i.action == Intent.ACTION_USER_PRESENT, FocusState.endAt); Odak.sakla(c) } }
+        }, android.content.IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT) }, ContextCompat.RECEIVER_NOT_EXPORTED)
         kasa.sdk.KasaSdk.init(this,
             backup = { out -> Store.writeNow(); out.write(Store.exportJson().toByteArray()) },
             restore = { inp -> Store.replaceAll(RJson.decodeFromString(RotaData.serializer(), inp.readBytes().decodeToString())) })
@@ -129,9 +134,13 @@ object Reminders {
         if (s.notifHabits) d.habits.filter { !it.archived && it.remindAt != null }.forEach { h -> add(nextDaily(h.remindAt!!), "habit", h.id) }
         if (s.notifReading) add(nextDaily(s.readingRemindAt), "read", "")
         if (s.notifWatch) add(nextDaily(20 * 60 + 30), "watch", "")
-        s.sabahAt?.let { add(nextDaily(it), "sabah", "") }
-        // ders ve sınav widget'ı sıradaki derse kendiliğinden geçsin
         Okul.init(ctx)
+        s.sabahAt?.let { add(nextDaily(it), "sabah", "") }
+        val ldt = LocalDateTime.now()
+        if (s.dersUyari) Uyari.dersler(Okul.veri, ldt)?.let { (z, x) -> add(z.ms(), "ders", "${x.gun}~${x.bas}") }
+        if (s.sinavUyari) Uyari.sinavlar(Okul.veri, ldt, d.okul.gecti).forEach { (z, x) -> add(z.ms(), "sinav", "${x.ders}~${x.at}~${z.toLocalDate()}") }
+        if (s.pazarOzeti) add(Uyari.pazar(ldt).ms(), "pazar", "")
+        // ders ve sınav widget'ı sıradaki derse kendiliğinden geçsin
         OkulHesap.siradaki(Okul.veri, LocalDateTime.now())?.let { x -> add((if (x.basla.ms() > nowMs) x.basla.ms() else x.bitir.ms()) + 1000, "okulw", "") }
         prefs.edit().putStringSet("set", out).apply()
     }
@@ -180,6 +189,11 @@ class ReminderReceiver : BroadcastReceiver() {
             "watch" -> d.media.filter { it.status == MediaStatus.TO_WATCH || it.status == MediaStatus.WATCHING }.randomOrNull()?.let { m ->
                 Reminders.notify(ctx, 7002, Reminders.CH_OTHER, "Bu akşam ne izlesek?", m.title + (m.nextEpisode?.let { (s, e) -> " · S$s B$e" } ?: ""), Intent().putExtra("go", "media").putExtra("id", m.id))
             }
+            "ders" -> { Okul.init(ctx); val (g, b) = id.split('~'); OkulHesap.dersler(Okul.veri, LocalDate.parse(g)).firstOrNull { it.bas == b.toInt() }?.let { x ->
+                Reminders.notify(ctx, 7202, Reminders.CH_TASK, "${x.ders} 15 dakika sonra", "${Fmt.time(x.bas)} – ${Fmt.time(x.bit)}", Intent().putExtra("go", "okul")) } }
+            "sinav" -> { Okul.init(ctx); val (a, z) = id.split('~'); OkulHesap.sinavlar(Okul.veri, LocalDateTime.now(), d.okul.gecti).firstOrNull { it.ders == a && it.at.toString() == z }?.let { x ->
+                val k = OkulHesap.gunKaldi(x.at, LocalDateTime.now()); Reminders.notify(ctx, id.hashCode(), Reminders.CH_TASK, "${Okul.veri.kisa(a)} ${if (x.but) "bütünlemesi" else "finali"} ${if (k == 1L) "yarın" else "$k gün sonra"}", "${Fmt.time(x.at.hour * 60 + x.at.minute)}, salon ${x.salon}", Intent().putExtra("go", "okul")) } }
+            "pazar" -> { Okul.init(ctx); val o = Hafta.ozet(Fmt.weekStart(), d, Okul.veri); Reminders.notify(ctx, 7203, Reminders.CH_HABIT, "Haftanın özeti hazır", "${o.bitti} görev bitti, ${Fmt.dur(o.odakDk)} odak", Intent().putExtra("go", "pazar")) }
             "focus" -> Reminders.notify(ctx, 7003, Reminders.CH_FOCUS, if (id == "focus") "Odak bitti ⏱" else "Mola bitti", if (id == "focus") "Mola zamanı. Güzel iş!" else "Yeni tura hazır mısın?", Intent().putExtra("go", "focus"))
         }
         if (kind != "focus") Reminders.rescheduleAll(ctx)

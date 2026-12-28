@@ -3,6 +3,7 @@ package com.rota.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -48,131 +49,28 @@ fun dayItems(day: Long, d: RotaData = Store.data): List<Item> =
             .map { Item(it.time!!, it.time + Planner.dur(it), it.title, it) }
 
 // ============================ 01 Bugünün Rotası ============================
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun TodayScreen() {
-    val d = Store.data; val s = d.settings; val t = today()
-    val ctx = LocalContext.current
-    val plan = d.dayPlans.firstOrNull { it.day == t }
-    val energy = plan?.energy ?: 2
-    val todays = Tasks.inView(TaskView.TODAY, d.tasks)
-    val open = todays.filter { it.status == TaskStatus.OPEN }
-    val doneN = todays.count { it.status == TaskStatus.DONE }
-    val habits = d.habits.filter { !it.archived && (it.freq == HabitFreq.DAILY || it.freq == HabitFreq.WEEKLY) }
-    val hDone = habits.count { h -> Store.habitMark(h.id, t)?.mark == HabitMark.DONE }
-    val ratio = (doneN + hDone).toFloat() / (todays.size + habits.size).coerceAtLeast(1)
-    val suggested = Planner.suggest(open, t, energy)
-    val top3 = plan?.top3.orEmpty().mapNotNull { Store.task(it) }
-    val nm = nowMin()
-    val next = dayItems(t).filter { it.end > nm }.minByOrNull { it.start }
-    var quick by remember { mutableStateOf(false) }
-
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp)) {
-        item {
-            Row(Modifier.statusBarsPadding().padding(top = 10.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    val ld = LocalDate.now()
-                    Cap("${Fmt.dow(ld).uppercase(TR)} · ${ld.dayOfMonth} ${Fmt.month(ld.monthValue).take(3).uppercase(TR)}", RC.Blue)
-                    Text("Bugünün Rotası", fontFamily = InterDisplay, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, letterSpacing = (-0.5).sp)
-                }
-                IconButton(onClick = { Nav.go(Route.Search()) }) { Icon(Icons.Rounded.Search, "Evrensel arama", tint = Muted) }
-                Box(Modifier.size(40.dp).clip(CircleShape).background(Brush.linearGradient(listOf(RC.Blue, RC.Amber))).clickable { Nav.tab(Route.Profile) }, contentAlignment = Alignment.Center) {
-                    Text(s.name.take(1).uppercase(TR).ifBlank { "R" }, fontWeight = FontWeight.Black, color = RC.OnAccent, fontSize = 17.sp)
-                }
-            }
-            QuickAddBar()
-            Spacer(Modifier.height(12.dp))
-            GunYolu()
-            Spacer(Modifier.height(12.dp))
-            // Kahraman kart: birleşik halka + iki ilerleme çubuğu
-            Column(Modifier.fillMaxWidth().clip(Big).background(Brush.linearGradient(listOf(LocalPal.current.surface2, LocalPal.current.surface)))
-                .border(1.dp, Brush.linearGradient(listOf(RC.Blue.copy(alpha = 0.55f), RC.Amber.copy(alpha = 0.2f))), Big).padding(18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Ring(ratio, 104.dp, 11.dp, RC.Blue, RC.Amber) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("%${(ratio * 100).toInt()}", fontFamily = InterDisplay, fontWeight = FontWeight.Black, fontSize = 26.sp)
-                            Text("gün", color = Muted, fontSize = 11.sp)
-                        }
-                    }
-                    Column(Modifier.padding(start = 16.dp).weight(1f)) {
-                        ProgRow("Görevler", doneN, todays.size, RC.Blue)
-                        Spacer(Modifier.height(10.dp))
-                        ProgRow("Alışkanlıklar", hDone, habits.size, RC.Amber)
-                        Spacer(Modifier.height(10.dp))
-                        Row(Modifier.clip(RoundedCornerShape(8.dp)).background(RC.Blue.copy(alpha = 0.15f)).clickable { Nav.go(Route.Ritual) }.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Bolt, null, tint = RC.Blue, modifier = Modifier.size(15.dp))
-                            Text(" Enerji ${listOf("", "düşük", "orta", "yüksek")[energy]}", color = RC.Blue, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-            }
-            if (!Ritual.done()) RCard(Modifier.fillMaxWidth().padding(top = 12.dp), accent = RC.Amber, onClick = { Nav.go(Route.Ritual) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("☀", fontSize = 24.sp)
-                    Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                        Text("Sabah ritüeli · 60 sn", fontWeight = FontWeight.Bold)
-                        Text("Enerjini seç, 3 önemli işini belirle, takvimine bak.", color = Muted, fontSize = 13.sp)
-                    }
-                    Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
-                }
-            }
-            // Sıradaki blok
-            if (next != null) {
-                val linked = next.task
-                RCard(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    Cap("Sıradaki blok · ${Fmt.time(next.start)}–${Fmt.time(next.end)}", RC.Blue)
-                    Text(next.title, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(top = 4.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val goal = linked?.goalId?.let { g -> d.goals.firstOrNull { it.id == g } }
-                    val nusha = linked?.source?.startsWith("nusha") == true || linked?.tags?.any { it.equals("okul", true) || it.equals("ders", true) } == true
-                    if (goal != null || nusha) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Bağlı: " + listOfNotNull(goal?.title).joinToString(), color = Muted, fontSize = 13.sp)
-                        if (nusha && Pk.installed(ctx, Pk.NUSHA)) Text(" · Nüsha'da aç", color = RC.Blue, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable { ctx.packageManager.getLaunchIntentForPackage(Pk.NUSHA)?.let { Lock.suppress = true; ctx.startActivity(it) } })
-                    }
-                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PrimaryButton("Odak", Modifier.weight(1f), Icons.Rounded.PlayArrow) { FocusState.planned = (next.end - next.start).coerceIn(15, 120); Nav.go(Route.Focus(linked?.id)) }
-                        GhostButton("Hepsini yarına", Modifier.weight(1f), Icons.Rounded.Redo) {
-                            val ids = open.map { it.id }
-                            ids.forEach { Store.postpone(it, t + 1) }
-                            Snack.show("${ids.size} görev yarına taşındı")
-                        }
-                    }
-                }
-            }
-            if (top3.isNotEmpty()) {
-                SectionHead("Bugünün 3 önemli işi")
-                top3.forEach { TaskRow(it, compact = true) { Nav.go(Route.TaskDetail(it.id)) } }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Cap("Görevler", modifier = Modifier.weight(1f))
-                if (energy != 2 && open.size > 1) Text(if (energy == 3) "zor işler önde" else "hafif işler önde", color = Muted, fontSize = 12.sp)
-            }
-            if (todays.isEmpty()) Text("Bugün için görev yok. Yukarıdaki satıra yazarak ekle.", color = Muted, fontSize = 14.sp)
-        }
-        items(suggested + todays.filter { it.status == TaskStatus.DONE }, key = { "t" + it.id }) { tk -> TaskRow(tk, compact = false) { Nav.go(Route.TaskDetail(tk.id)) } }
-        if (habits.isNotEmpty()) item {
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Cap("Alışkanlıklar", modifier = Modifier.weight(1f))
-                Text("Tümü ›", color = Muted, fontSize = 13.sp, modifier = Modifier.clickable { Nav.go(Route.Growth) })
-            }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) { items(habits, key = { it.id }) { h -> HabitTile(h, t) } }
-        }
-        item {
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GhostButton("Takvime yerleştir", Modifier.weight(1f), Icons.Rounded.AutoAwesome) { Nav.tab(Route.Calendar) }
-                GhostButton("Gün sonu", Modifier.weight(1f), Icons.Rounded.NightsStay, RC.Purple) { Nav.go(Route.DayEnd) }
-            }
-        }
+    val d = Store.data; val n = simdi(); val g = n.toLocalDate(); val t = g.toEpochDay(); val h = Hava.veri
+    val saatli = dayItems(t, d).mapNotNull { it.task?.id }.toSet()
+    val isler = Planner.suggest(Tasks.inView(TaskView.TODAY, d.tasks).filter { it.status == TaskStatus.OPEN && it.id !in saatli }, t, d.dayPlans.firstOrNull { it.day == t }?.energy ?: 2)
+    val al = d.habits.filter { !it.archived }
+    LazyColumn(Modifier.fillMaxSize().arazi(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { Row(Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 8.dp)) {
+            Column(Modifier.weight(1f)) { Baslik(Fmt.dow(g)); val b = h?.gun(g)
+                Yazi("${g.dayOfMonth} ${Fmt.month(g.monthValue)}" + (h?.let { ", ${it.simdi}°, " + when { it.kod in 71..77 -> "kar var"; (b?.yagis ?: 0) >= 60 -> "yağmur bekleniyor"; (b?.yagis ?: 0) >= 30 -> "yağmur olabilir"; else -> Hava.ad(it.kod).lowercase(TR) } } ?: ""), 16, Tz.soluk, modifier = Modifier.clickable { Nav.go(Route.HavaDurumu) }.padding(vertical = 4.dp)) }
+            YuvarlakDugme(Icons.Rounded.Search, "Her yerde ara") { Nav.go(Route.Search()) } } }
+        item { Box(Modifier.padding(end = 24.dp)) { GunYolu() } }
+        if (isler.isNotEmpty()) item { Baslik("Saati olmayanlar", Modifier.padding(24.dp, 16.dp, 24.dp, 6.dp), 27) }
+        items(isler, key = { "t" + it.id }) { x -> val gec = x.date != null && x.date < t
+            Row(Modifier.padding(16.dp, 4.dp).fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(20.dp)).background(Tz.kart).combinedClickable(onLongClickLabel = "Seç", onLongClick = { Nav.go(Route.Secim("gorev", x.id)) }) { Nav.go(Route.TaskDetail(x.id)) }.padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(56.dp).clip(CircleShape).clickable(role = androidx.compose.ui.semantics.Role.Checkbox, onClickLabel = "Bitir") { Store.toggleDone(x.id); Snack.show("Bitti: ${x.title}") { Store.toggleDone(x.id) } }, contentAlignment = Alignment.Center) { Box(Modifier.size(26.dp).border(2.5.dp, if (x.priority == Priority.HIGH) Tz.turuncu else Tz.yosun, CircleShape)) }
+                Column(Modifier.weight(1f)) { Yazi(x.title, 18, kalin = true, satir = 1); val a = listOfNotNull(if (gec) Fmt.day(x.date!!) else null, x.category.ifBlank { null }).joinToString(", "); if (a.isNotBlank()) Yazi(a, 14, if (gec) Tz.turuncuAcik else Tz.soluk, satir = 1) }
+                GenisDugme("Odak", renk = Tz.gok, yazi = Tz.gece, boy = 44) { Nav.tab(Route.Focus(x.id)) } } }
+        if (al.isNotEmpty()) item { Column(Modifier.padding(16.dp, 12.dp)) { Kart(Tz.nav, tikla = { Nav.go(Route.Aliskanlik) }) { Row { Yazi("Alışkanlıklar", 18, kalin = true, modifier = Modifier.weight(1f)); Yazi("${al.count { Store.habitMark(it.id, t)?.mark == HabitMark.DONE }} / ${al.size}", 17, Tz.gok, true) } }
+            LazyRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { items(al, key = { it.id }) { x -> HabitTile(x, t) } } } }
     }
-    if (quick) QuickAddSheet { quick = false }
-}
-
-@Composable
-private fun ProgRow(label: String, a: Int, b: Int, c: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
-        Text("$a/$b", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-    }
-    Bar(if (b == 0) 0f else a.toFloat() / b, c, Modifier.padding(top = 4.dp), 7.dp)
 }
 
 /** Alışkanlık karosu: emoji + miktar; dokununca bir artar (su 6 → 7). */

@@ -546,21 +546,15 @@ fun SettingsScreen() {
     var newCat by remember { mutableStateOf("") }
     var timeFor by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Ayarlar", back = { Nav.back() })
+        ScreenHeader("Diğer ayarlar", back = { Nav.back() })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 30.dp)) {
             Group("Görünüm") {
                 Column(Modifier.padding(14.dp)) {
-                    Text("Tema", fontWeight = FontWeight.Medium)
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { ThemeMode.entries.forEach { m -> Pill(m.label, s.theme == m) { Store.settings { it.copy(theme = m) } } } }
                     Text("Yazı boyutu", fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 14.dp))
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(0.9f to "Küçük", 1f to "Normal", 1.15f to "Büyük", 1.3f to "Çok büyük").forEach { (v, l) -> Pill(l, s.fontScale == v) { Store.settings { it.copy(fontScale = v) } } }
                     }
                 }
-                Toggle("Azaltılmış hareket", "Geçiş animasyonlarını kapatır, pil dostu", s.reduceMotion) { v -> Store.settings { it.copy(reduceMotion = v) } }
-                Toggle("Ekosistem temasını izle", "Kasa'da ortak tema açıksa mod ve vurgu rengi oradan gelir", s.ecoFollow) { v -> Store.settings { it.copy(ecoFollow = v) }; EcoTheme.load(ctx) }
-                Toggle("Sade ana sayfa", "Sadece ilerleme, rota ve devam et", s.minimalHome) { v -> Store.settings { it.copy(minimalHome = v) } }
-                Row2(Icons.Rounded.Dashboard, "Ana sayfa kartları", "Sırala ve gizle") { cardsDlg = true }
                 Field(s.name, { v -> Store.settings { it.copy(name = v.take(30)) } }, "Adın", Modifier.padding(14.dp))
             }
             Group("Bildirimler") {
@@ -600,13 +594,11 @@ fun SettingsScreen() {
                     val ok = BiometricManager.from(ctx).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
                     if (v && !ok) Snack.show("Önce telefona ekran kilidi tanımla") else Store.settings { it.copy(lock = v) }
                 }
-                Row2(Icons.Rounded.Shield, "Verilerin nerede?", "Hepsi bu telefonda, uygulamanın özel klasöründe. Köprü eşitlemesini açarsan yalnızca görevler (başlık, not, tarih, saat, öncelik, kategori, durum) Köprü sunucusuna gider; gerisi telefonda kalır.")
+                Row2(Icons.Rounded.Shield, "Verilerin nerede?", "Hepsi bu telefonda, uygulamanın özel klasöründe. " + (if (kopru.sync.Kopru.enabled) KOPRU_NE else "Köprü kapalı olduğu için hiçbir şey dışarı gitmiyor."))
             }
-            Group("Köprü · Claude") {
-                kopru.sync.KopruCard("Giden: görevlerin başlığı, notu, tarihi, saati, önceliği, kategorisi ve tamamlanma durumu. Arşivlenenler, alt görevler, alışkanlıklar, odak ve diğer her şey telefonda kalır. Claude'un eklediği saatli görevlere 10 dk önce hatırlatma kurulur.", Modifier.padding(8.dp))
-            }
+            Group("Köprü") { Row2(Icons.Rounded.Cloud, "Köprü kurulumu", "Sunucu adresi ve anahtar") { Nav.go(Route.KopruKur) } }
             Group("Widget") {
-                Row2(Icons.Rounded.Widgets, "Ana ekran widget'ı", "Ana ekranda boş yere basılı tut → Widget'lar → ROTA. Bugünkü görevler, ilerleme, aktif kitap ve hızlı ekle.")
+                Row2(Icons.Rounded.Widgets, "Ana ekran widget'ı", "Ana ekranda boş yere basılı tut, Widget\'lar, ROTA. Ders ve finaller, final sayacı, bugünkü yol.")
             }
         }
     }

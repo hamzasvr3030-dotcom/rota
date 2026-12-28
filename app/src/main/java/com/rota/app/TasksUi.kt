@@ -146,7 +146,7 @@ private fun TaskCardRow(t: Task, selected: Set<String>, setSel: (Set<String>) ->
     Box(Modifier.padding(vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(if (hi) RC.Orange.copy(alpha = 0.10f) else p.surface)
         .border(1.dp, if (hi) RC.Orange.copy(alpha = 0.5f) else p.line, RoundedCornerShape(16.dp))) {
         TaskRow(t, selected = t.id in selected,
-            onLongClick = { setSel(if (t.id in selected) selected - t.id else selected + t.id) },
+            onLongClick = { Nav.go(Route.Secim("gorev", t.id)) },
             onClick = if (selected.isNotEmpty()) ({ setSel(if (t.id in selected) selected - t.id else selected + t.id) }) else null)
     }
 }

@@ -1,6 +1,10 @@
-- Yeni Okul bölümü: finaller ve bütünlemeler, finalden gereken not, devamsızlık, yemek menüsü, hava
-- Bugün ekranında günün yolu: dersler, öğünler ve saatli işler
-- Sabah kartı: her gün 08:30'da ders, hava, yemek ve ilk işler tek bildirimde (saati Ayarlar'dan değişir)
-- Yeni widget: sıradaki ders, geri sayım ve en yakın 6 sınav
-- Yeni renkler ve başlık yazısı
-- Kitaplık artık Daha bölümünde
+Rota baştan çizildi, tasarımla aynı.
+
+- Açılış animasyonu ve yeni alt çubuk: Bugün, Okul, +, Günlük, Odak
+- Günlük: haftanın dağları, sesle yazma, parmak izi kilidi
+- Odak: güneşe giden yol, gerçek çalışma ve telefonda geçen süre ayrı
+- Hızlı ekle: söyle ya da yaz; görev, ders, alışkanlık, harcama, not, hedef
+- Bütçe, Takvim, Alışkanlıklar, Hava, Yemek, Final yolu ve Pazar özeti
+- Çoklu seçme: basılı tut, seç, tek seferde bitir, taşı, etiketle, sil
+- Yeni widget'lar: ders ve finaller, final sayacı, bugünkü yol
+- Dersten 15 dakika, sınavdan 1 hafta ve 1 gün önce hatırlatma

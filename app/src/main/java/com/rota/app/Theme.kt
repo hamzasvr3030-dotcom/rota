@@ -258,17 +258,16 @@ val Label = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letter
 
 // ============================ 2.0 yazı tipleri ============================
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-private fun inter(w: Int, opsz: Float) = androidx.compose.ui.text.font.Font(com.rota.app.R.font.inter, FontWeight(w),
-    variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w), androidx.compose.ui.text.font.FontVariation.Setting("opsz", opsz)))
-/** Inter (gövde) ve Inter Display (başlık, opsz 32). */
-val Inter = androidx.compose.ui.text.font.FontFamily(inter(400, 14f), inter(500, 14f), inter(600, 14f), inter(700, 14f), inter(800, 14f), inter(900, 14f))
+private fun barlow(k: Int, w: FontWeight) = androidx.compose.ui.text.font.Font(k, w)
+/** Gövde yazısı Barlow, başlıklar Barlow Condensed (tasarımla aynı). */
+val Inter = androidx.compose.ui.text.font.FontFamily(barlow(com.rota.app.R.font.barlowg_regular, FontWeight.Normal), barlow(com.rota.app.R.font.barlowg_medium, FontWeight.Medium), barlow(com.rota.app.R.font.barlowg_semibold, FontWeight.SemiBold), barlow(com.rota.app.R.font.barlowg_bold, FontWeight.Bold))
 val InterDisplay = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(com.rota.app.R.font.barlow_semibold, FontWeight.SemiBold), androidx.compose.ui.text.font.Font(com.rota.app.R.font.barlow_bold, FontWeight.Bold))
 val RotaType: Typography get() = Typography().let { t -> Typography(
     displayLarge = t.displayLarge.copy(fontFamily = InterDisplay), displayMedium = t.displayMedium.copy(fontFamily = InterDisplay), displaySmall = t.displaySmall.copy(fontFamily = InterDisplay),
     headlineLarge = t.headlineLarge.copy(fontFamily = InterDisplay), headlineMedium = t.headlineMedium.copy(fontFamily = InterDisplay), headlineSmall = t.headlineSmall.copy(fontFamily = InterDisplay),
-    titleLarge = t.titleLarge.copy(fontFamily = InterDisplay), titleMedium = t.titleMedium.copy(fontFamily = Inter), titleSmall = t.titleSmall.copy(fontFamily = Inter),
-    bodyLarge = t.bodyLarge.copy(fontFamily = Inter), bodyMedium = t.bodyMedium.copy(fontFamily = Inter), bodySmall = t.bodySmall.copy(fontFamily = Inter),
-    labelLarge = t.labelLarge.copy(fontFamily = Inter), labelMedium = t.labelMedium.copy(fontFamily = Inter), labelSmall = t.labelSmall.copy(fontFamily = Inter)) }
+    titleLarge = t.titleLarge.copy(fontFamily = InterDisplay), titleMedium = t.titleMedium.copy(letterSpacing = 0.sp, fontFamily = Inter), titleSmall = t.titleSmall.copy(letterSpacing = 0.sp, fontFamily = Inter),
+    bodyLarge = t.bodyLarge.copy(letterSpacing = 0.sp, fontFamily = Inter), bodyMedium = t.bodyMedium.copy(letterSpacing = 0.sp, fontFamily = Inter), bodySmall = t.bodySmall.copy(letterSpacing = 0.sp, fontFamily = Inter),
+    labelLarge = t.labelLarge.copy(letterSpacing = 0.sp, fontFamily = Inter), labelMedium = t.labelMedium.copy(letterSpacing = 0.sp, fontFamily = Inter), labelSmall = t.labelSmall.copy(letterSpacing = 0.sp, fontFamily = Inter)) }
 
 /** Etiket stili: 7.5 pt BÜYÜK HARF karşılığı. */
 @Composable

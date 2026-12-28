@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="night">#FF0A0C11</color>
+    <color name="night">#FF10201F</color>
     <string name="widget_desc">Bugünkü görevler, ilerleme, aktif kitap ve hızlı ekle</string>
     <style name="Theme.Rota" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/night</item>

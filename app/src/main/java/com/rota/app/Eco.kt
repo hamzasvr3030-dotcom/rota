@@ -499,7 +499,7 @@ object Story {
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bg)
         val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = android.graphics.RadialGradient(w * 0.85f, 260f, 620f, 0x66FF7A45, 0x00FF7A45, Shader.TileMode.CLAMP) }
         c.drawCircle(w * 0.85f, 260f, 620f, glow)
-        val tf = runCatching { ctx.resources.getFont(R.font.inter) }.getOrDefault(Typeface.DEFAULT)
+        val tf = runCatching { ctx.resources.getFont(R.font.barlowg_regular) }.getOrDefault(Typeface.DEFAULT)
         fun p(size: Float, color: Int, bold: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size; this.color = color; typeface = Typeface.create(tf, if (bold) Typeface.BOLD else Typeface.NORMAL) }
         c.drawText("AYIN ROTASI", 90f, 220f, p(40f, 0xFFFF7A45.toInt(), true).apply { letterSpacing = 0.18f })
         c.drawText(s.label, 90f, 330f, p(96f, 0xFFEEF2FF.toInt(), true))
@@ -588,7 +588,7 @@ object Widgets {
     fun refreshAll(ctx: Context) {
         RotaWidget.updateAll(ctx)
         val mgr = AppWidgetManager.getInstance(ctx)
-        listOf(OkulWidget::class.java, HabitWidget::class.java, FocusWidget::class.java, AddWidget::class.java).forEach { c ->
+        listOf(OkulWidget::class.java, SinavWidget::class.java, YolWidget::class.java, HabitWidget::class.java, FocusWidget::class.java, AddWidget::class.java).forEach { c ->
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, c))
             if (ids.isNotEmpty()) ctx.sendBroadcast(Intent(ctx, c).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE).putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids))
         }

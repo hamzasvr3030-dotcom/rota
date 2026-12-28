@@ -4,6 +4,8 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,7 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,12 +38,6 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-private val Turuncu = Color(0xFFFF7A45)
-private val Gok = Color(0xFF8CC7E8)
-private val Krem = Color(0xFFEDF3EE)
-private val Koyu = Color(0xFF10201F)
-private val Kiremit = Color(0xFFA83A10)
-
 /** Dakikada bir tazelenen saat. */
 @Composable
 fun simdi(): LocalDateTime {
@@ -52,167 +48,89 @@ fun simdi(): LocalDateTime {
 
 /** Yolun akma hareketi; hareket azaltma açıksa durur. */
 @Composable
-private fun akis(): Float {
-    if (Store.s.reduceMotion) return 0f
-    val t = rememberInfiniteTransition(label = "yol")
-    val x by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2200, easing = LinearEasing)), label = "akis")
-    return x
-}
+private fun akis(): State<Float> = dongu(2200)
 
-/** Bir durağın yol parçası: üstten alta kıvrılır, ortasında durak vardır. durum: -1 geçti, 0 sürüyor, 1 gelecek. */
-@Composable
-private fun YolParcasi(sira: Int, durum: Int, renk: Color, faz: Float, modifier: Modifier) {
-    val zemin = LocalPal.current.line; val bg = LocalPal.current.bg; val soluk = LocalPal.current.muted
-    Canvas(modifier) {
-        val a = size.width * if (sira % 2 == 0) 0.32f else 0.68f; val b = size.width - a; val h = size.height
-        val p = Path().apply { moveTo(size.width / 2, 0f); cubicTo(size.width / 2, h * .2f, a, h * .25f, a, h / 2); cubicTo(a, h * .75f, size.width / 2, h * .8f, size.width / 2, h) }
-        val dolu = durum < 0
-        drawPath(p, if (dolu) renk else zemin, style = Stroke(12.dp.toPx(), cap = StrokeCap.Round))
-        val c = 8.dp.toPx()
-        drawPath(p, if (dolu) Color.White.copy(alpha = .55f) else soluk, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(c, c), -faz * c * 2)))
-        val m = Offset(a, h / 2)
-        if (durum == 0) drawCircle(renk.copy(alpha = .28f), 20.dp.toPx(), m)
-        drawCircle(if (durum == 0) renk else bg, 10.dp.toPx(), m)
-        drawCircle(if (durum <= 0) renk else soluk, 10.dp.toPx(), m, style = Stroke(3.dp.toPx()))
-    }
-}
+private data class Durak(val bas: Int, val bit: Int, val ust: String, val ad: String, val tur: Int, val gorev: String? = null, val bitti: Boolean = false, val ac: () -> Unit)
 
-private data class Durak(val bas: Int, val bit: Int, val ust: String, val ad: String, val ders: Boolean, val ac: () -> Unit)
+private fun yolParcasi(a: Float, h: Float) = Path().apply { moveTo(60f, 0f); cubicTo(60f, h * .2f, a, h * .25f, a, h / 2); cubicTo(a, h * .75f, 60f, h * .8f, 60f, h) }
 
-/** Bugün ekranının başı: dersler, öğünler ve saatli işler tek yolun durakları. */
+/** Bugün: dersler, öğünler ve saatli işler tek yolun durakları; ok şu anki yerindir. */
 @Composable
 fun GunYolu() {
-    val n = simdi(); val dk = n.hour * 60 + n.minute; val v = Okul.veri; val gun = n.toLocalDate()
-    val d = Store.data
-    val duraklar = remember(v, d.tasks, d.blocks, gun) {
-        val okul = { Nav.tab(Route.Okul) }
-        val y = listOf(Triple(0, 8 * 60, "Kahvaltı"), Triple(1, 12 * 60, "Öğle"), Triple(2, 18 * 60, "Akşam")).mapNotNull { (i, s, ad) ->
-            OkulHesap.ana(OkulHesap.yemek(v, gun, i)).takeIf { it.isNotBlank() }?.let { Durak(s, s + 60, ad, it, false, okul) }
-        }
-        val ders = OkulHesap.dersler(v, gun).map { Durak(it.bas, it.bit, "${Fmt.time(it.bas)} – ${Fmt.time(it.bit)}", it.ders, true, okul) }
-        val isler = dayItems(gun.toEpochDay(), d).filter { it.task?.status != TaskStatus.DONE }.map { x -> Durak(x.start, x.end, Fmt.time(x.start), x.title, false) { x.task?.let { Nav.go(Route.TaskDetail(it.id)) } ?: Nav.tab(Route.Calendar) } }
-        (y + ders + isler).sortedBy { it.bas }
-    }
-    val h = Hava.veri; val faz = akis()
-    Column(Modifier.fillMaxWidth()) {
-        if (h != null) Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable { Nav.tab(Route.Okul) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(Hava.simge(h.kod), fontSize = 18.sp)
-            Text("  ${h.simdi}°, " + (h.gun(gun)?.let { if (it.yagis >= 40) "yağış %${it.yagis}, şemsiyeni al" else "yağış %${it.yagis}" } ?: Hava.ad(h.kod)), color = Muted, fontSize = 15.sp)
-        }
-        if (duraklar.isEmpty()) Text("Bugün yol boş. Üstteki satıra yazarak durak ekle.", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(vertical = 10.dp))
-        duraklar.forEachIndexed { i, x ->
-            val durum = when { dk >= x.bit -> -1; dk >= x.bas -> 0; else -> 1 }
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 64.dp).clickable(onClick = x.ac), verticalAlignment = Alignment.CenterVertically) {
-                YolParcasi(i, durum, Turuncu, faz, Modifier.width(56.dp).fillMaxHeight())
-                if (durum == 0 && x.ders) Column(Modifier.weight(1f).padding(vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(Krem).padding(16.dp)) {
-                    Row { Text(x.ust, color = Koyu, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)); Text("${x.bit - dk} dk kaldı", color = Kiremit, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
-                    Text(x.ad, color = Koyu, fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 30.sp)
-                    Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(7.dp).clip(CircleShape).background(Color(0xFFC9D6CF))) { Box(Modifier.fillMaxWidth((dk - x.bas).toFloat() / (x.bit - x.bas)).fillMaxHeight().clip(CircleShape).background(Color(0xFFE85F28))) }
-                } else Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                    Text(x.ust + if (durum == 0) ", şimdi" else "", color = if (durum == 0) RC.BlueSoft else Muted, fontSize = 13.sp)
-                    Text(x.ad, color = if (durum < 0) Muted else Ink, fontSize = 17.sp, fontWeight = if (x.ders) FontWeight.Bold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-    }
-}
-
-private val sekmeler = listOf("Finaller", "Not", "Devamsızlık", "Yemek", "Hava")
-
-@Composable
-fun OkulScreen(ilk: String = "Finaller") {
-    var s by rememberSaveable { mutableStateOf(ilk) }
-    val ctx = LocalContext.current; val scope = rememberCoroutineScope(); var yuk by remember { mutableStateOf(false) }
-    val n = simdi()
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Okul") {
-            IconButton(enabled = !yuk, onClick = { yuk = true; scope.launch {
-                val ok = withContext(Dispatchers.IO) { val a = Okul.yenile(ctx, true); val b = Hava.yenile(ctx, 0); Widgets.refreshAll(ctx); a || b }
-                yuk = false; Snack.show(if (ok) "Güncellendi" else "Bağlanılamadı, eldeki bilgiler duruyor")
-            } }) { if (yuk) CircularProgressIndicator(Modifier.size(20.dp), color = RC.Blue, strokeWidth = 2.dp) else Icon(Icons.Rounded.Refresh, "Yenile", tint = Muted) }
-        }
-        PillRow(sekmeler, s, { it }) { s = it }
-        Spacer(Modifier.height(8.dp))
-        when (s) { "Finaller" -> Finaller(n); "Not" -> NotHesabi(); "Devamsızlık" -> Devamsizlik(); "Yemek" -> Yemek(n.toLocalDate()); else -> HavaEkrani(n.toLocalDate()) }
-    }
+    val n = simdi(); val dk = n.hour * 60 + n.minute; val v = Okul.veri; val gun = n.toLocalDate(); val d = Store.data
+    val duraklar = remember(v, d.tasks, d.blocks, d.gunluk, gun) {
+        val y = listOf(Triple(0, 8 * 60, "yurtta kahvaltı"), Triple(1, 12 * 60, "okulda öğle yemeği"), Triple(2, 18 * 60, "yurtta akşam yemeği")).mapNotNull { (i, s, ad) ->
+            OkulHesap.ana(OkulHesap.yemek(v, gun, i)).takeIf { it.isNotBlank() }?.let { Durak(s, s + 60, "${Fmt.time(s)}, $ad", it, 0) { Nav.go(Route.Yemek) } } }
+        val ders = OkulHesap.dersler(v, gun).map { Durak(it.bas, it.bit, "${Fmt.time(it.bas)} – ${Fmt.time(it.bit)}", it.ders, 1) { Nav.tab(Route.Okul) } }
+        val isler = dayItems(gun.toEpochDay(), d).map { x -> Durak(x.start, x.end, "${Fmt.time(x.start)}, ${if (x.task != null) "görev" else "plan"}", x.title, 2, x.task?.id, x.task?.status == TaskStatus.DONE) { x.task?.let { Nav.go(Route.TaskDetail(it.id)) } ?: Nav.go(Route.Calendar) } }
+        val yazi = d.gunluk.firstOrNull { it.sil == null && it.day == gun.toEpochDay() }
+        (y + ders + isler).sortedBy { it.bas } + Durak(22 * 60 + 30, 24 * 60, "22:30, günün sonu", if (yazi == null) "Günlüğünü yaz" else "Günlüğün yazıldı", 3, bitti = yazi != null) { Nav.go(Route.GunlukYaz(yazi?.id)) } }
+    val ok = duraklar.indexOfFirst { dk < it.bit }; val faz = akis()
+    Column(Modifier.fillMaxWidth()) { duraklar.forEachIndexed { i, x ->
+        val durum = when { ok == -1 || i < ok -> -1; i == ok && dk >= x.bas -> 0; else -> 1 }; val f = if (i != ok) 0f else if (durum == 0) ((dk - x.bas).toFloat() / (x.bit - x.bas)).coerceIn(.12f, .88f) else .1f
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clickable(onClick = x.ac).gir(i.coerceAtMost(6)), verticalAlignment = Alignment.CenterVertically) {
+            Canvas(Modifier.width(102.dp).fillMaxHeight()) { val k = 1.dp.toPx(); val h = size.height / k; val a = if (i % 2 == 0) 44f else 76f
+                scale(k, k, Offset.Zero) { val p = yolParcasi(a, h); val m = Offset(a, h / 2)
+                    if (durum < 0) drawPath(p, Tz.turuncu, style = Stroke(16f)) else { drawPath(p, Tz.cizgi, style = Stroke(16f)); drawPath(p, Tz.yosun, style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 10f), -faz.value * 34f))); if (i == ok) kismi(p, 0f, f, Tz.turuncu, 16f) }
+                    if (durum != 0) { drawCircle(Tz.zemin, 13f, m); drawCircle(if (durum < 0) Tz.turuncu else Tz.yosun, 13f, m, style = Stroke(if (durum < 0) 4f else 3f)); if (x.bitti || durum < 0) drawPath(Path().apply { moveTo(m.x - 5.5f, m.y + .5f); lineTo(m.x - 1.5f, m.y + 4.5f); lineTo(m.x + 5.5f, m.y - 3.5f) }, if (durum < 0) Tz.turuncu else Tz.yosun, style = Stroke(2.5f, cap = StrokeCap.Round)) }
+                    if (i == ok) { val o = noktasi(p, f); val q = (kotlin.math.sin(faz.value * 6.283f) + 1) / 2; drawCircle(Tz.turuncu.copy(alpha = .28f), 19f + q * 6f, o); drawCircle(Tz.krem, 12f, o); drawPath(Path().apply { moveTo(o.x, o.y + 7f); lineTo(o.x + 5f, o.y - 5f); lineTo(o.x, o.y - 2f); lineTo(o.x - 5f, o.y - 5f); close() }, Color(0xFFC6491A)) } } }
+            if (durum == 0 && x.tur == 1) Column(Modifier.weight(1f).padding(top = 14.dp, bottom = 14.dp).clip(RoundedCornerShape(22.dp)).background(Tz.krem).padding(20.dp, 18.dp)) {
+                Row { Yazi(x.ust, 15, Tz.zemin, true, Modifier.weight(1f)); Yazi("${x.bit - dk} dk kaldı", 15, Tz.kiremit, true) }
+                Baslik(x.ad, Modifier.padding(vertical = 8.dp), 31, Tz.zemin); Cubuk((dk - x.bas).toFloat() / (x.bit - x.bas), Tz.kor, Tz.kremCizgi, 8)
+            } else Row(Modifier.weight(1f).heightIn(min = 92.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Yazi(x.ust, 14, Tz.soluk); Yazi(x.ad, if (durum < 0) 18 else 20, if (durum < 0 || x.bitti) Tz.soluk else Tz.krem, durum >= 0, satir = 2) }
+                if (x.gorev != null && !x.bitti) GenisDugme("Odak", Modifier.padding(start = 10.dp), Tz.gok, Tz.gece, 44) { Nav.tab(Route.Focus(x.gorev)) }
+            } } } }
 }
 
 @Composable
-private fun Finaller(n: LocalDateTime) {
-    val v = Okul.veri; val k = Store.data.okul; val l = OkulHesap.sinavlar(v, n, k.gecti); val faz = akis()
-    if (l.isEmpty()) { Empty(Icons.Rounded.Flag, "Sınav kalmadı", "Yeni dönemin sınavları eklenince burada görünür."); return }
-    val f = l.filter { !it.but }; val b = l.filter { it.but }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 16.dp, bottom = 28.dp)) {
-        val yaz: @Composable (Int, SinavAn, Color) -> Unit = { i, x, c ->
-            val g = OkulHesap.gunKaldi(x.at, n)
-            Row(Modifier.fillMaxWidth().height(62.dp), verticalAlignment = Alignment.CenterVertically) {
-                YolParcasi(i, if (i == 0 && x == l.first()) 0 else 1, c, faz, Modifier.width(60.dp).fillMaxHeight())
-                Column(Modifier.weight(1f)) {
-                    Text(x.ders, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${x.at.dayOfMonth} ${Fmt.month(x.at.monthValue)} ${Fmt.dow(x.at.toLocalDate(), true)} ${Fmt.time(x.at.hour * 60 + x.at.minute)}, salon ${x.salon}", color = Muted, fontSize = 13.sp, maxLines = 1)
-                }
+fun OkulScreen() {
+    val n = simdi(); val v = Okul.veri; val k = Store.data.okul; val ctx = LocalContext.current; val scope = rememberCoroutineScope(); var yuk by remember { mutableStateOf(false) }
+    val sinav = OkulHesap.sinavlar(v, n, k.gecti).firstOrNull(); var ad by rememberSaveable { mutableStateOf("") }; val d = v.dersler.firstOrNull { it.ad == ad } ?: v.dersler.firstOrNull { it.ad == sinav?.ders } ?: v.dersler.firstOrNull(); var sec by remember { mutableStateOf(false) }; var oran by remember { mutableStateOf(false) }
+    Sayfa("Okul", sag = { YuvarlakDugme(Icons.Rounded.Refresh, "Yenile", yazi = if (yuk) Tz.turuncu else Tz.krem) { if (!yuk) { yuk = true; scope.launch { val ok = withContext(Dispatchers.IO) { val a = Okul.yenile(ctx, true); val b = Hava.yenile(ctx, 0); Widgets.refreshAll(ctx); a || b }; yuk = false; Snack.show(if (ok) "Güncellendi" else "Bağlanılamadı, eldeki bilgiler duruyor") } } } }) {
+        if (d != null) { val vize = k.vize[d.ad]; var x by remember(d.ad, vize) { mutableFloatStateOf((vize ?: 50).toFloat()) }; val g = OkulHesap.gereken(x.toInt(), k.vizeYuzde, k.gecme)
+            Kart(Tz.krem, Modifier.gir(), yatay = 20, dikey = 18) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { sec = true }, verticalAlignment = Alignment.CenterVertically) { Yazi(d.ad, 17, Tz.zemin, true, Modifier.weight(1f, false), 1); Icon(Icons.Rounded.ExpandMore, "Ders seç", tint = Tz.zemin) }
+                Row(verticalAlignment = Alignment.Bottom) { Yazi(when { vize == null -> "Vizeni kaydırarak gir"; g > 100 -> "Final tek başına yetmiyor"; else -> "Geçmek için finalden en az" }, 17, Tz.zemin, modifier = Modifier.weight(1f).padding(bottom = 10.dp)); Baslik(if (vize == null) "–" else if (g > 100) "100+" else "$g", boy = 92, renk = when { vize == null -> Tz.yosun; g >= 70 -> Tz.kirmizi; g >= 50 -> Tz.kiremit; else -> Tz.orman }) }
+                Row { Yazi("Vize notun", 16, Tz.zemin, true, Modifier.weight(1f)); Yazi("${x.toInt()}", 16, Tz.zemin, true) }
+                Slider(x, { x = it }, valueRange = 0f..100f, onValueChangeFinished = { Okul.kaydet { it.copy(vize = it.vize + (d.ad to x.toInt())) } }, colors = SliderDefaults.colors(thumbColor = Color(0xFFC6491A), activeTrackColor = Color(0xFFC6491A), inactiveTrackColor = Tz.kremCizgi))
+                Yazi("Vize %${k.vizeYuzde}, final %${100 - k.vizeYuzde}, geçme notu ${k.gecme}. Değiştir", 14, Tz.kremYazi, modifier = Modifier.clickable { oran = true }.padding(vertical = 8.dp)) } }
+        if (sinav != null) Kart(Tz.turuncu, Modifier.padding(top = 12.dp).gir(1), yatay = 20, tikla = { Nav.go(Route.Finaller) }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Baslik("Final yolu", boy = 27, renk = Tz.zemin); Yazi("${v.kisa(sinav.ders)}, ${sinav.at.dayOfMonth} ${Fmt.month(sinav.at.monthValue)}", 16, Tz.zemin) }; Baslik(OkulHesap.gunKaldi(sinav.at, n).let { if (it == 0L) "bugün" else "$it gün" }, boy = 36, renk = Tz.zemin) } }
+        Baslik("Devamsızlık", Modifier.padding(4.dp, 18.dp, 4.dp, 4.dp), 27); Devamsizlik()
+    }
+    if (sec) Alttan({ sec = false }) { v.dersler.forEach { x -> Yazi(x.ad, 18, if (x.ad == d?.ad) Tz.turuncuAcik else Tz.krem, true, Modifier.fillMaxWidth().clickable { ad = x.ad; sec = false }.padding(vertical = 13.dp)) } }
+    if (oran) Alttan({ oran = false }) { Baslik("Vizenin payı", boy = 27); Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(30, 40, 50).forEach { p -> Etiket("%$p", if (k.vizeYuzde == p) Tz.turuncu else Tz.kremKoyu) { Okul.kaydet { it.copy(vizeYuzde = p) } } } }
+        Baslik("Geçme notu", boy = 27); Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(45, 50, 60).forEach { p -> Etiket("$p", if (k.gecme == p) Tz.turuncu else Tz.kremKoyu) { Okul.kaydet { it.copy(gecme = p) } } } } }
+}
+
+@Composable
+fun FinalEkrani() {
+    val n = simdi(); val v = Okul.veri; val l = OkulHesap.sinavlar(v, n, Store.data.okul.gecti); val f = l.filter { !it.but }; val b = l.filter { it.but }; val faz = akis()
+    LazyColumn(Modifier.fillMaxSize().arazi(), contentPadding = PaddingValues(bottom = 28.dp)) {
+        item { Row(Modifier.statusBarsPadding().padding(24.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) { Baslik("Final yolu", Modifier.weight(1f), 44); Yazi("${f.size} sınav", 17, Tz.soluk) } }
+        if (l.isEmpty()) item { Yazi("Sınav kalmadı. Yeni dönemin sınavları eklenince burada görünür.", 18, Tz.soluk, modifier = Modifier.padding(24.dp)) }
+        val satir: @Composable (Int, SinavAn, Color) -> Unit = { i, x, c -> val g = OkulHesap.gunKaldi(x.at, n); val ilk = x == l.first()
+            Row(Modifier.fillMaxWidth().height(60.dp).padding(end = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Canvas(Modifier.width(96.dp).fillMaxHeight()) { val k = 1.dp.toPx(); scale(k, k, Offset.Zero) { val o = if (i % 2 == 0) 72f else 28f; val p = Path().apply { moveTo(50f, 0f); quadraticTo(o, 30f, 50f, 60f) }; drawPath(p, Tz.cizgi, style = Stroke(13f)); drawPath(p, c, style = Stroke(3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(9f, 8f), -faz.value * 34f))); val m = Offset(if (i % 2 == 0) 61f else 39f, 30f); drawCircle(if (ilk) c else Tz.zemin, 9f, m); drawCircle(c, 9f, m, style = Stroke(3f)) } }
+                Column(Modifier.weight(1f).gir(i.coerceAtMost(8))) { Yazi(v.kisa(x.ders), 18, kalin = true, satir = 1); Yazi("${x.at.dayOfMonth} ${Fmt.month(x.at.monthValue).take(3)} ${Fmt.time(x.at.hour * 60 + x.at.minute)}, salon ${x.salon}", 14, Tz.soluk, satir = 1) }
                 if (x.but) TextButton(onClick = { Okul.kaydet { it.copy(gecti = it.gecti + x.ders) }; Snack.show("${v.kisa(x.ders)} geçildi") { Okul.kaydet { it.copy(gecti = it.gecti - x.ders) } } }) { Text("Geçtim", color = c) }
-                Text(if (g == 0L) "bugün" else "$g gün", fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 24.sp, color = if (x == l.first()) RC.BlueSoft else Ink)
-            }
-        }
-        if (f.isNotEmpty()) item { SectionHead("${f.size} final") }
-        itemsIndexed(f, key = { _, x -> "f" + x.ders }) { i, x -> yaz(i, x, Turuncu) }
-        if (b.isNotEmpty()) item { SectionHead("Bütünlemeler"); Text("Geçtiğin dersi işaretle, listeden ve widget'tan kalksın.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp)) }
-        itemsIndexed(b, key = { _, x -> "b" + x.ders }) { i, x -> yaz(i, x, Gok) }
-    }
-}
-
-@Composable
-private fun NotHesabi() {
-    val v = Okul.veri; val k = Store.data.okul
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Vize %${k.vizeYuzde}, geçme notu ${k.gecme}", color = Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = { Okul.kaydet { it.copy(vizeYuzde = when (it.vizeYuzde) { 30 -> 40; 40 -> 50; else -> 30 }) } }) { Text("Oran") }
-                TextButton(onClick = { Okul.kaydet { it.copy(gecme = when (it.gecme) { 45 -> 50; 50 -> 60; else -> 45 }) } }) { Text("Geçme") }
-            }
-        }
-        items(v.dersler, key = { it.ad }) { d ->
-            val vize = k.vize[d.ad]; var x by remember(d.ad, vize) { mutableFloatStateOf((vize ?: 50).toFloat()) }
-            val g = OkulHesap.gereken(x.toInt(), k.vizeYuzde, k.gecme)
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Krem).padding(horizontal = 18.dp, vertical = 12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(d.ad, color = Koyu, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        Text(if (vize == null) "Vizeni kaydırarak gir" else if (g > 100) "Vize ${x.toInt()}, final tek başına yetmiyor" else "Vize ${x.toInt()}, finalden en az", color = Color(0xFF48605A), fontSize = 14.sp)
-                    }
-                    Text(if (vize == null) "–" else if (g > 100) "100+" else "$g", fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 48.sp, color = when { vize == null -> Color(0xFF7F9A92); g >= 70 -> Color(0xFFB3261E); g >= 50 -> Kiremit; else -> Color(0xFF1C6B4A) })
-                }
-                Slider(x, { x = it }, valueRange = 0f..100f, onValueChangeFinished = { Okul.kaydet { it.copy(vize = it.vize + (d.ad to x.toInt())) } },
-                    colors = SliderDefaults.colors(thumbColor = Color(0xFFC6491A), activeTrackColor = Color(0xFFC6491A), inactiveTrackColor = Color(0xFFC9D6CF)))
-            }
-        }
+                Baslik(if (g == 0L) "bugün" else "$g gün", boy = 25, renk = if (ilk) Tz.turuncuAcik else Tz.krem) } }
+        itemsIndexed(f, key = { _, x -> "f" + x.ders }) { i, x -> satir(i, x, Tz.turuncu) }
+        if (b.isNotEmpty()) item { Column(Modifier.padding(24.dp, 14.dp)) { Baslik("Bütünlemeler", boy = 31); Yazi("Geçtiğin dersi işaretle, listeden ve widget'tan kalksın.", 15, Tz.soluk) } }
+        itemsIndexed(b, key = { _, x -> "b" + x.ders }) { i, x -> satir(i, x, Tz.gok) }
     }
 }
 
 @Composable
 private fun Devamsizlik() {
     val v = Okul.veri; val k = Store.data.okul; var duzen by remember { mutableStateOf<Ders?>(null) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("Hak, 14 haftada %30 kabul edilerek hesaplandı. Dersin hakkı farklıysa adına dokunup düzelt.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)) }
-        items(v.dersler, key = { it.ad }) { d ->
-            val yok = k.yok[d.ad] ?: 0; val hak = Okul.hak(d.ad); val kal = hak - yok
-            val c = when { kal <= 0 -> RC.Red; kal <= d.saat -> RC.BlueSoft; else -> Gok }
-            RCard(Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).clickable { duzen = d }) {
-                        Text(d.ad, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(when { kal < 0 -> "Hakkını ${-kal} saat aştın"; kal == 0 -> "Hakkın bitti"; else -> "$kal saat hakkın var" }, color = c, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    FilledTonalIconButton(colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = LocalPal.current.line, contentColor = Ink), onClick = { Okul.yokEkle(d.ad, -1) }, enabled = yok > 0) { Icon(Icons.Rounded.Remove, "${d.ad} bir saat azalt") }
-                    Text("$yok", fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 26.sp, modifier = Modifier.padding(horizontal = 10.dp))
-                    FilledTonalIconButton(colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = LocalPal.current.line, contentColor = Ink), onClick = { Okul.yokEkle(d.ad, 1) }) { Icon(Icons.Rounded.Add, "${d.ad} bir saat ekle") }
-                }
-                Bar(if (hak <= 0) 1f else yok.toFloat() / hak, c, Modifier.padding(top = 10.dp), 9.dp)
-            }
-        }
-    }
+    v.dersler.forEach { d -> val yok = k.yok[d.ad] ?: 0; val hak = Okul.hak(d.ad); val kal = hak - yok; val c = when { kal <= 0 -> RC.Red; kal <= d.saat -> Tz.turuncuAcik; else -> Tz.gok }
+        Column(Modifier.padding(4.dp, 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f).clickable { duzen = d }) { Yazi(d.ad, 17, kalin = true, satir = 1); Yazi(when { kal < 0 -> "Hakkını ${-kal} saat aştın"
+            kal == 0 -> "Hakkın bitti"; else -> "$kal saat hakkın var" }, 15, c, true) }
+                YuvarlakDugme(Icons.Rounded.Remove, "${d.ad} bir saat azalt", boy = 40, yazi = if (yok > 0) Tz.krem else Tz.yosun) { if (yok > 0) Okul.yokEkle(d.ad, -1) }; Baslik("$yok", Modifier.widthIn(min = 40.dp).padding(horizontal = 8.dp), 26); YuvarlakDugme(Icons.Rounded.Add, "${d.ad} bir saat ekle", boy = 40) { Okul.yokEkle(d.ad, 1) } }
+            Spacer(Modifier.height(8.dp)); Cubuk(if (hak <= 0) 1f else yok.toFloat() / hak, c) } }
+    Yazi("Hak, 14 haftada %30 sayılarak hesaplandı. Dersin hakkı farklıysa adına dokunup düzelt.", 14, Tz.soluk, modifier = Modifier.padding(4.dp, 8.dp))
     duzen?.let { d ->
         var t by remember(d) { mutableStateOf(Okul.hak(d.ad).toString()) }
         AlertDialog(onDismissRequest = { duzen = null }, title = { Text(d.ad) }, text = { Field(t, { t = it.filter(Char::isDigit).take(3) }, "Devamsızlık hakkı (saat)", number = true) },
@@ -222,79 +140,43 @@ private fun Devamsizlik() {
 }
 
 @Composable
-private fun Yemek(bugun: LocalDate) {
-    val v = Okul.veri; var ek by rememberSaveable { mutableIntStateOf(0) }; val gun = bugun.plusDays(ek.toLong())
-    val biter = OkulHesap.menuBiter(v, bugun); val faz = akis()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { ek-- }) { Icon(Icons.Rounded.ChevronLeft, "Önceki gün") }
-                Text("${Fmt.day(gun.toEpochDay())}, ${Fmt.dow(gun)}", fontWeight = FontWeight.SemiBold, fontSize = 17.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                IconButton(onClick = { ek++ }) { Icon(Icons.Rounded.ChevronRight, "Sonraki gün") }
-            }
-        }
-        items(3) { i ->
-            val l = OkulHesap.yemek(v, gun, i)
-            val (bg, fg) = listOf(LocalPal.current.surface2 to Ink, Turuncu to Koyu, Krem to Koyu)[i]
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(bg).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(listOf("Yurt", "Okul", "Yurt")[i], color = fg, fontSize = 14.sp)
-                    Text(listOf("Kahvaltı", "Öğle", "Akşam")[i], color = fg, fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 28.sp)
-                    if (l.isEmpty()) Text(if (i == 1 && gun.dayOfWeek.value > 5) "Hafta sonu okulda yemek yok" else "Bu günün listesi yok", color = fg, fontSize = 15.sp)
-                    l.forEach { y -> val s = y.startsWith("/"); Text(if (s) "ya da ${y.drop(1)}" else y, color = if (s) fg.copy(alpha = .78f) else fg, fontSize = 15.sp, lineHeight = 21.sp) }
-                }
-                Kase(faz, fg, listOf(Color(0xFFFFD23F), Color(0xFFFFE3B0), Color(0xFFE2572B))[i], listOf(Gok, Kiremit, Color(0xFF3E7D86))[i])
-            }
-        }
-        item { Text(when { biter < 0 -> "Bugünün listesi yok. Yeni ayın listesini Claude'a at, buraya kendiliğinden gelir."; biter <= 3 -> "Liste $biter gün sonra bitiyor. Yeni ayın listesini Claude'a at."; else -> "Liste $biter gün daha yeterli." }, color = if (biter <= 3) RC.BlueSoft else Muted, fontSize = 14.sp) }
+fun YemekEkrani() {
+    val bugun = simdi().toLocalDate(); val v = Okul.veri; var ek by rememberSaveable { mutableIntStateOf(0) }; val gun = bugun.plusDays(ek.toLong()); val biter = OkulHesap.menuBiter(v, bugun); val ders = OkulHesap.dersler(v, gun).firstOrNull { it.bas >= 12 * 60 }; val sal = dongu(2500, true); val nab = dongu(2000)
+    Sayfa("Yemek", "${gun.dayOfMonth} ${Fmt.month(gun.monthValue)} ${Fmt.dow(gun)}", { YuvarlakDugme(Icons.Rounded.ChevronLeft, "Önceki gün", boy = 44) { ek-- }; Spacer(Modifier.width(8.dp)); YuvarlakDugme(Icons.Rounded.ChevronRight, "Sonraki gün", boy = 44) { ek++ } }) {
+        repeat(3) { i -> val l = OkulHesap.yemek(v, gun, i); val (bg, fg) = listOf(Tz.kart to Tz.krem, Tz.turuncu to Tz.zemin, Tz.krem to Tz.zemin)[i]
+            Row(Modifier.padding(bottom = 12.dp).gir(i).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(bg).padding(18.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 10.dp)) { Yazi(if (i != 1) "Yurt" else "Okul" + (ders?.let { ", ${Fmt.time(it.bas)} dersinden önce" } ?: ""), 15, fg, true); Baslik(listOf("Kahvaltı", "Öğle", "Akşam")[i], boy = 28, renk = fg)
+                    Yazi(if (l.isEmpty()) (if (i == 1 && gun.dayOfWeek.value > 5) "Hafta sonu okulda yemek yok" else "Bu günün listesi yok") else l.filter { !it.startsWith("/") }.joinToString(", "), 17, fg); l.filter { it.startsWith("/") }.takeIf { it.isNotEmpty() }?.let { Yazi("ya da " + it.joinToString(", ") { x -> x.drop(1) }, 15, fg) } }
+                Cizim(120f, 104f, Modifier.width(108.dp)) { drawOval(listOf(Tz.sari, Color(0xFFFFE3B0), Color(0xFFE2572B))[i], Offset(8f, 46f), androidx.compose.ui.geometry.Size(104f, 28f)); drawArc(listOf(Tz.gok, Tz.kiremit, Tz.tepe1)[i], 0f, 180f, false, Offset(8f, 20f), androidx.compose.ui.geometry.Size(104f, 80f))
+                    if (l.isNotEmpty()) listOf(40f to 40f, 60f to 36f, 80f to 40f).forEachIndexed { j, (x, y) -> val o = y - (if (j == 1) 1 - sal.value else sal.value) * 6f; drawPath(Path().apply { moveTo(x, o); quadraticTo(x - 8f, o - 10f, x, o - 20f) }, if (i == 1) Color(0xFFFFE3B0) else Tz.soluk, style = Stroke(5f, cap = StrokeCap.Round)) } } } }
+        Kart(Tz.nav, Modifier.gir(4), 22) { Row(verticalAlignment = Alignment.CenterVertically) { Canvas(Modifier.size(40.dp)) { val r = size.width / 2; drawCircle(Tz.turuncu.copy(alpha = .35f), r * (.72f + .25f * nab.value)); drawCircle(Tz.turuncu, r * .46f) }
+            Column(Modifier.padding(start = 12.dp)) { Yazi(if (biter < 0) "Yeni liste bekleniyor" else "Menü güncel", 18, kalin = true); Yazi(if (biter < 0) "Yeni ayın listesini Claude'a at, buraya kendiliğinden gelir" else bugun.plusDays(biter).let { "Liste ${it.dayOfMonth} ${Fmt.month(it.monthValue)} gününe kadar yüklü" }, 15, Tz.soluk) } } }
     }
 }
 
-@Composable
-private fun Kase(faz: Float, buhar: Color, ic: Color, dis: Color) = Canvas(Modifier.size(88.dp, 78.dp)) {
-    val w = size.width; val h = size.height; val oy = kotlin.math.sin(faz * 2 * Math.PI).toFloat() * 4.dp.toPx()
-    listOf(.34f, .5f, .66f).forEach { x -> drawPath(Path().apply { moveTo(w * x, h * .36f + oy); quadraticTo(w * (x - .07f), h * .24f + oy, w * x, h * .1f + oy) }, buhar.copy(alpha = .7f), style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round)) }
-    drawArc(dis, 0f, 180f, true, topLeft = Offset(0f, h * .06f), size = androidx.compose.ui.geometry.Size(w, h * .92f))
-    drawOval(ic, topLeft = Offset(0f, h * .42f), size = androidx.compose.ui.geometry.Size(w, h * .2f))
+private fun bulut(x: Float, y: Float, r: Float) = Path().apply {
+    listOf(Triple(0f, 0f, 1f), Triple(1.4f, -0.5f, 1.35f), Triple(2.8f, 0f, 1f)).forEach { (a, b, q) -> addOval(androidx.compose.ui.geometry.Rect(Offset(x + a * r, y + b * r), q * r)) }
+    addRect(androidx.compose.ui.geometry.Rect(x, y, x + 2.8f * r, y + r))
 }
 
 @Composable
-private fun HavaEkrani(bugun: LocalDate) {
-    val h = Hava.veri
-    if (h == null) { Empty(Icons.Rounded.CloudOff, "Hava bilgisi yok", "İnternet açıkken sağ üstten yenile."); return }
-    val g = h.gun(bugun); val faz = akis(); val yagmur = (g?.yagis ?: 0) >= 40
-    val ilk = OkulHesap.dersler(Okul.veri, bugun).firstOrNull()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            Box(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFF2B4A5C))) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val w = size.width; val y = size.height; val k = kotlin.math.sin(faz * 2 * Math.PI).toFloat() * 6.dp.toPx()
-                    fun bulut(x: Float, t: Float, r: Float, c: Color) { drawCircle(c, r, Offset(x, t)); drawCircle(c, r * 1.35f, Offset(x + r * 1.3f, t - r * .5f)); drawCircle(c, r * .95f, Offset(x + r * 2.6f, t)); drawRect(c, Offset(x, t), androidx.compose.ui.geometry.Size(r * 2.6f, r)) }
-                    if (h.kod <= 2) drawCircle(Color(0xFFFFC247), 34.dp.toPx(), Offset(w * .78f, y * .28f + k))
-                    if (h.kod >= 2) bulut(w * .58f + k, y * .34f, 22.dp.toPx(), Color(0xFFC9D9DF))
-                    if (yagmur) repeat(16) { i -> val f = (faz * 2 + i * .23f) % 1f; val x = w * (.45f + (i * 37 % 55) / 100f); val t = y * (.45f + f * .5f); drawLine(Gok.copy(alpha = 1f - f), Offset(x - f * 14f, t), Offset(x - f * 14f - 5.dp.toPx(), t + 16.dp.toPx()), 3.dp.toPx(), StrokeCap.Round) }
-                }
-                Column(Modifier.padding(20.dp)) {
-                    Text("Diyarbakır", color = Krem, fontSize = 16.sp)
-                    Text("${h.simdi}°", color = Krem, fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 86.sp, lineHeight = 88.sp)
-                    Text(Hava.ad(h.kod) + (g?.let { ", ${it.enCok}° / ${it.enAz}°" } ?: ""), color = Krem, fontSize = 17.sp)
-                    g?.let { Text("Yağış ihtimali %${it.yagis}", color = Color(0xFFBFE3F5), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
-                }
-            }
-        }
-        item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Krem).padding(18.dp)) {
-                Text(ilk?.let { "${Fmt.time(it.bas)} dersine çıkarken" } ?: "Bugün", color = Kiremit, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                Text(when { yagmur -> "Şemsiyeni al"; (g?.enAz ?: 10) <= 0 -> "Kalın giyin, buz olabilir"; else -> "Şemsiyeye gerek yok" }, color = Koyu, fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 28.sp)
-            }
-        }
-        items(h.gunler.filter { it.gun > bugun }, key = { it.gun.toString() }) { x ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(LocalPal.current.surface).padding(horizontal = 18.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(Fmt.dow(x.gun), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                Text(Hava.simge(x.kod), fontSize = 20.sp); Text("%${x.yagis}", color = Gok, fontSize = 15.sp, modifier = Modifier.width(58.dp).padding(start = 10.dp))
-                Text("${x.enCok}° / ${x.enAz}°", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            }
-        }
-        item { Text("Kaynak: Open-Meteo", color = Muted, fontSize = 12.sp) }
+fun HavaEkrani() {
+    val h = Hava.veri; val bugun = simdi().toLocalDate()
+    if (h == null) { Sayfa("Hava") { Kart(Tz.krem) { Yazi("Hava bilgisi yok. İnternet açıkken Okul sayfasından yenile.", 18, Tz.zemin) } }; return }
+    val g = h.gun(bugun); val git = dongu(2400, true); val yag = dongu(1400); val islak = (g?.yagis ?: 0) >= 40; val ilk = OkulHesap.dersler(Okul.veri, bugun).firstOrNull { it.basla > LocalDateTime.now() }; val sonra = h.gunler.filter { it.gun > bugun }
+    Column(Modifier.fillMaxSize().background(Tz.zemin).verticalScroll(rememberScrollState())) {
+        Box { Cizim(390f, 410f, Modifier.fillMaxWidth()) { drawRect(Color(0xFF2B4A5C), size = androidx.compose.ui.geometry.Size(390f, 411f)); val k = git.value * 26f
+                if (h.kod <= 2) drawCircle(Color(0xFFFFC247), 44f, Offset(300f, 116f - git.value * 6f))
+                if (h.kod >= 2) { drawPath(bulut(216f + k, 88f, 34f), Color(0xFFC9D9DF)); if (h.kod >= 3) drawPath(bulut(40f + k * .7f, 84f, 24f), Color(0xFF8FA9B4)) }
+                if (h.kod >= 51 && h.kod !in 71..77) repeat(14) { i -> val f = (yag.value + i * .83f) % 1f; val x = 20f + i * 27f - f * 26f; val y = 110f + (i * 53 % 90) + f * 96f; drawLine(Tz.gok.copy(alpha = 1f - f), Offset(x, y), Offset(x - 7f, y + 26f), 4f, StrokeCap.Round) }
+                drawPath(yol("M0 372C60 330 110 344 170 362S300 330 390 366V411H0Z"), Tz.zemin)
+                if (islak) translate(262f, 236f) { drawPath(yol("M0 60C0 -14 112 -14 112 60Q103 48 94 60Q84 48 75 60Q66 48 56 60Q46 48 37 60Q28 48 18 60Q9 48 0 60Z"), Tz.turuncu); drawPath(yol("M56 60V112C56 126 36 126 36 112"), Tz.krem, style = Stroke(6f, cap = StrokeCap.Round)) } }
+            Column(Modifier.statusBarsPadding().padding(start = 24.dp, top = 104.dp)) { Yazi("Diyarbakır", 17); Baslik("${h.simdi}°", boy = 98); Yazi((g?.let { "En düşük ${it.enAz}°, " } ?: "") + Hava.ad(h.kod).lowercase(TR), 18); g?.let { Yazi("Yağış ihtimali %${it.yagis}", 18, Color(0xFFBFE3F5), true) } } }
+        Column(Modifier.padding(20.dp, 14.dp)) {
+            Kart(Tz.krem, Modifier.gir(), yatay = 20) { Yazi(ilk?.let { "${Fmt.time(it.bas)} dersine çıkarken" } ?: "Dışarı çıkarken", 16, Tz.kiremit, true); Baslik(when { h.kod in 71..77 -> "Kalın giyin, kar var"; islak -> "Şemsiyeni al"; (g?.enAz ?: 10) <= 0 -> "Kalın giyin, buz olabilir"; else -> "Şemsiyeye gerek yok" }, boy = 30, renk = Tz.zemin); Yazi(sonra.firstOrNull { it.yagis >= 40 }?.let { "${Fmt.day(it.gun.toEpochDay())} yağış ihtimali %${it.yagis}" } ?: "Önümüzdeki günler kuru görünüyor", 16, Tz.zemin) }
+            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { sonra.take(5).forEachIndexed { i, x -> Column(Modifier.weight(1f).gir(i).clip(RoundedCornerShape(20.dp)).background(Tz.kart).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) { Yazi(Fmt.dow(x.gun, true), 16, kalin = true)
+                Cizim(48f, 48f, Modifier.size(48.dp)) { if (x.kod <= 2) drawCircle(Color(0xFFFFC247), if (x.kod == 2) 9f else 13f, if (x.kod == 2) Offset(33f, 14f) else Offset(24f, 24f)); if (x.kod >= 2) drawPath(bulut(13f, 21f, 8f), Tz.soluk); if (x.kod >= 51) repeat(3) { j -> val o = git.value * 3f; if (x.kod in 71..77) drawCircle(Tz.krem, 2.5f, Offset(15f + j * 10, 38f + o)) else drawLine(Tz.gok, Offset(16f + j * 10, 33f + o), Offset(13f + j * 10, 41f + o), 4f, StrokeCap.Round) } }
+                Yazi("${x.enCok}° / ${x.enAz}°", 14, kalin = true, satir = 1); Yazi("%${x.yagis}", 15, Color(0xFFBFE3F5)) } } }
+            Yazi("Kaynak: Open-Meteo", 13, Tz.soluk, modifier = Modifier.padding(4.dp, 12.dp)) }
     }
 }

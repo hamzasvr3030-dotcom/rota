@@ -110,6 +110,8 @@ object Store {
     private fun purgeTrash() {
         val limit = now() - 30L * 86_400_000
         if (data.trash.any { it.at < limit }) data = data.copy(trash = data.trash.filter { it.at >= limit })
+        if (data.gunluk.any { (it.sil ?: limit) < limit }) data = data.copy(gunluk = data.gunluk.filter { (it.sil ?: limit) >= limit })
+        if (data.butce.kalem.any { (it.sil ?: limit) < limit }) data = data.copy(butce = data.butce.copy(kalem = data.butce.kalem.filter { (it.sil ?: limit) >= limit }))
     }
 
     fun restoreTrash(t: TrashItem) = update { d ->

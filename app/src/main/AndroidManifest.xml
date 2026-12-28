@@ -12,7 +12,10 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <queries>
+        <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
         <package android:name="com.seyir.ekran" />
         <package android:name="com.perde.oynatici" />
         <package android:name="com.iz.gunluk" />
@@ -60,6 +63,14 @@
         <receiver android:name=".OkulWidget" android:exported="true" android:label="ROTA · Ders ve finaller">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_okul_info" />
+        </receiver>
+        <receiver android:name=".SinavWidget" android:exported="true" android:label="ROTA · Final sayacı">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sinav_info" />
+        </receiver>
+        <receiver android:name=".YolWidget" android:exported="true" android:label="ROTA · Bugünkü yol">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_yol_info" />
         </receiver>
         <receiver android:name=".RitualReceiver" android:exported="false" />
         <receiver android:name=".HabitWidget" android:exported="true" android:label="ROTA · Alışkanlıklar">

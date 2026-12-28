@@ -131,7 +131,7 @@ enum class GoalLevel(val label: String) { YEAR("Yıllık"), QUARTER("Çeyrek"), 
 data class TimeBlock(val id: String = newId(), val title: String, val day: Long, val start: Int, val end: Int, val taskId: String? = null, val color: Int = 0)
 
 @Serializable
-data class FocusSession(val id: String = newId(), val taskId: String? = null, val start: Long, val minutes: Int, val planned: Int, val kind: String = "focus")
+data class FocusSession(val id: String = newId(), val taskId: String? = null, val start: Long, val minutes: Int, val planned: Int, val kind: String = "focus", /** oturum sırasında telefonda geçen dakika */ val phone: Int = 0)
 
 // ============================ Kitaplık ============================
 enum class BookStatus(val label: String) { TO_READ("Okunacak"), READING("Okunuyor"), PAUSED("Ara verildi"), DONE("Bitti"), DROPPED("Vazgeçildi") }
@@ -310,6 +310,12 @@ data class AppSettings(
     val ritualReminder: Int? = 8 * 60,
     /** sabah kartı saati (dk); null = kapalı */
     val sabahAt: Int? = 8 * 60 + 30,
+    // 3.0
+    val dersUyari: Boolean = true,
+    val sinavUyari: Boolean = true,
+    val pazarOzeti: Boolean = true,
+    val gunlukKilit: Boolean = false,
+    val takvimOku: Boolean = false,
     val reviewDay: Int = 7,
 )
 
@@ -361,6 +367,9 @@ data class RotaData(
     val places: List<Place> = emptyList(),
     // 2.6
     val okul: OkulKayit = OkulKayit(),
+    // 3.0
+    val gunluk: List<Gunluk> = emptyList(),
+    val butce: Butce = Butce(),
 )
 
 @Serializable

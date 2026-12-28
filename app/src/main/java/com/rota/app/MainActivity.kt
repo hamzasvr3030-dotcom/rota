@@ -85,6 +85,11 @@ sealed interface Route {
     data object Connect : Route
     // 2.6
     data object Okul : Route
+    // 3.0
+    data object Gunluk : Route; data class GunlukYaz(val id: String? = null, val ses: Boolean = false) : Route
+    data class Ekle(val tur: String? = null) : Route; data class Secim(val tur: String, val ilk: String = "") : Route
+    data object Finaller : Route; data object Yemek : Route; data object HavaDurumu : Route; data object Butce : Route; data object Aliskanlik : Route; data object Pazar : Route
+    data object SettingsAll : Route; data object KopruKur : Route
 }
 
 object Nav {
@@ -130,7 +135,7 @@ class MainActivity : FragmentActivity() {
         handle(intent)
         setContent {
             val s = Store.data.settings
-            RotaTheme(EcoTheme.mode ?: s.theme, s.fontScale) {
+            RotaTheme(ThemeMode.NIGHT, s.fontScale) {
                 val p = LocalPal.current
                 Box(Modifier.fillMaxSize().background(p.bg)) {
                     when {
@@ -138,6 +143,7 @@ class MainActivity : FragmentActivity() {
                         !s.onboarded -> Onboarding()
                         else -> AppShell()
                     }
+                    if (!Acildi.bitti && !s.reduceMotion) AcilisEkrani()
                     update?.let { u -> UpdateDialog(u) { update = null } }
                 }
             }
@@ -161,15 +167,19 @@ class MainActivity : FragmentActivity() {
             "task" -> i.getStringExtra("id")?.let { Nav.tab(Route.Tasks); Nav.go(Route.TaskDetail(it)) }
             "tasks" -> Nav.tab(Route.Tasks)
             "book" -> i.getStringExtra("id")?.let { Nav.tab(Route.Library); Nav.go(Route.BookDetail(it)) }
-            "add" -> QuickState.open = true
+            "add" -> Nav.go(Route.Ekle())
+            "gunluk" -> Nav.tab(Route.Gunluk)
+            "gunlukyaz" -> { Nav.tab(Route.Gunluk); Nav.go(Route.GunlukYaz(Store.data.gunluk.firstOrNull { it.sil == null && it.day == today() }?.id)) }
+            "finaller" -> { Nav.tab(Route.Okul); Nav.go(Route.Finaller) }
+            "pazar" -> { Nav.tab(Route.Home); Nav.go(Route.Pazar) }
             "library" -> Nav.tab(Route.Library)
             "habit" -> i.getStringExtra("id")?.let { Nav.go(Route.HabitDetail(it)) }
             "dayend" -> Nav.go(Route.DayEnd)
             "media" -> i.getStringExtra("id")?.let { Nav.tab(Route.Profile); Nav.go(Route.Watch); Nav.go(Route.MediaDetail(it)) }
-            "focus" -> Nav.go(Route.Focus())
+            "focus" -> Nav.tab(Route.Focus())
             "ritual" -> Nav.go(Route.Ritual)
             "growth" -> Nav.go(Route.Growth)
-            "quick" -> { Nav.tab(Route.Home); QuickState.open = true }
+            "quick" -> { Nav.tab(Route.Home); Nav.go(Route.Ekle()) }
             "review" -> Nav.go(Route.WeekReview)
             "okul" -> Nav.tab(Route.Okul)
         }
@@ -179,13 +189,25 @@ class MainActivity : FragmentActivity() {
         super.onStart()
         if (Store.s.lock && stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > 60_000 && !Lock.suppress) locked = true
         Lock.suppress = false
+        Odak.sayac.geldi(System.currentTimeMillis(), if (Odak.suruyor) FocusState.endAt else Long.MAX_VALUE); Odak.sakla(this)
         if (locked) window.decorView.post { authenticate() }
         Thread { runCatching { StepSync.run(applicationContext) } }.start()
         Thread { runCatching { Okul.yenile(applicationContext); Hava.yenile(applicationContext); Widgets.refreshAll(applicationContext) } }.start()
     }
 
+    /** Günlük kilidi: parmak izi, yüz ya da telefon şifresi. */
+    fun dogrula(ad: String, tamam: () -> Unit) {
+        val auth = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        if (BiometricManager.from(this).canAuthenticate(auth) != BiometricManager.BIOMETRIC_SUCCESS) { Snack.show("Önce telefona ekran kilidi tanımla"); return }
+        Lock.suppress = true
+        runCatching { BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() { override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = tamam() })
+            .authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(ad).setSubtitle("Devam etmek için kimliğini doğrula").setAllowedAuthenticators(auth).build()) }
+    }
+
     override fun onStop() {
         super.onStop()
+        if (!Lock.suppress && !isChangingConfigurations) Kilit.acik = false
+        if (Odak.suruyor && Odak.calisma) { Odak.sayac.cikti(System.currentTimeMillis(), getSystemService(android.os.PowerManager::class.java).isInteractive); Odak.sakla(this) }
         stoppedAt = System.currentTimeMillis()
         Store.writeNow()
         RotaWidget.updateAll(this)
@@ -278,13 +300,8 @@ private fun Feature(icon: ImageVector, c: Color, t: String, s: String) {
     }
 }
 
-private val tabs = listOf(
-    Triple(Route.Home as Route, "Bugün", Icons.Rounded.WbSunny),
-    Triple(Route.Tasks as Route, "Görevler", Icons.Rounded.TaskAlt),
-    Triple(Route.Calendar as Route, "Takvim", Icons.Rounded.CalendarMonth),
-    Triple(Route.Okul as Route, "Okul", Icons.Rounded.School),
-    Triple(Route.Profile as Route, "Daha", Icons.Rounded.GridView),
-)
+/** Alt çubuğun göründüğü ekranlar; yazma, ekleme, seçme ve ayrıntılar tam ekrandır. */
+private fun cubuklu(r: Route) = when (r) { Route.Home, Route.Okul, Route.Gunluk, is Route.Focus, Route.Tasks, Route.Library, Route.Watch, Route.Profile, Route.MonthCal, Route.Finaller, Route.Yemek, Route.HavaDurumu, Route.Butce, Route.Aliskanlik, Route.Pazar, is Route.Search, Route.Settings, Route.Calendar -> true; else -> false }
 
 @Composable
 fun AppShell() {
@@ -292,19 +309,12 @@ fun AppShell() {
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { Snack.host = snack; Snack.scope = scope; Store.loadError?.let { Snack.show(it) } }
     val cur = Nav.cur
-    BackHandler(Nav.stack.size > 1) { Nav.back() }
-    val root = Nav.stack.first()
-    val showBar = Nav.stack.size == 1
+    BackHandler(Nav.stack.size > 1 || cur != Route.Home) { if (!Nav.back()) Nav.tab(Route.Home) }
+    val showBar = cubuklu(cur)
     Scaffold(containerColor = LocalPal.current.bg, snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            if (showBar) NavigationBar(containerColor = LocalPal.current.surface, tonalElevation = 0.dp) {
-                tabs.forEach { (r, l, ic) ->
-                    NavigationBarItem(selected = root == r, onClick = { Nav.tab(r) }, icon = { Icon(ic, l) }, label = { Text(l, fontSize = 11.sp, maxLines = 1) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = RC.Blue, selectedTextColor = RC.Blue, indicatorColor = RC.Blue.copy(alpha = 0.15f), unselectedIconColor = Muted, unselectedTextColor = Muted))
-                }
-            }
+            if (showBar) AltCubuk()
         }, contentWindowInsets = WindowInsets(0)) { pad ->
-        if (QuickState.open) QuickNlpSheet { QuickState.open = false }
         Box(Modifier.fillMaxSize().padding(pad)) {
             val reduce = Store.s.reduceMotion
             AnimatedContent(cur, transitionSpec = { if (reduce) fadeIn(androidx.compose.animation.core.snap()) togetherWith fadeOut(androidx.compose.animation.core.snap()) else fadeIn(androidx.compose.animation.core.tween(220)) togetherWith fadeOut(androidx.compose.animation.core.tween(220)) }, label = "nav") { r ->
@@ -335,12 +345,14 @@ fun Screen(r: Route) {
         is Route.MediaDetail -> MediaDetailScreen(r.id)
         Route.Notes -> NotesScreen()
         is Route.NoteEdit -> NoteEditScreen(r.id, r.link)
-        is Route.Search -> SearchScreen(r.tag)
+        is Route.Search -> AraEkrani(r.tag)
         Route.Stats -> StatsScreen()
         Route.Calendar -> PlanScreen()
-        is Route.Focus -> FocusScreen(r.taskId)
+        is Route.Focus -> OdakEkrani(r.taskId)
         Route.DayEnd -> DayEndScreen()
-        Route.Settings -> SettingsScreen()
+        Route.Settings -> AyarEkrani()
+        Route.SettingsAll -> SettingsScreen()
+        Route.KopruKur -> KopruKurEkrani()
         Route.DataMgmt -> DataScreen()
         Route.Tags -> TagsScreen()
         Route.Collections -> CollectionsScreen()
@@ -349,7 +361,7 @@ fun Screen(r: Route) {
         Route.Trash -> TrashScreen()
         Route.Templates -> TemplatesScreen()
         Route.Ritual -> RitualScreen()
-        Route.MonthCal -> CalendarScreen()
+        Route.MonthCal -> TakvimEkrani()
         is Route.Kanban -> KanbanScreen(r.project)
         Route.Eisen -> EisenScreen()
         Route.Projects -> ProjectsScreen()
@@ -361,6 +373,16 @@ fun Screen(r: Route) {
         Route.Story -> StoryScreen()
         Route.Connect -> ConnectScreen()
         Route.Okul -> OkulScreen()
+        Route.Gunluk -> GunlukEkrani()
+        is Route.GunlukYaz -> GunlukYazEkrani(r.id, r.ses)
+        is Route.Ekle -> EkleEkrani(r.tur)
+        is Route.Secim -> SecimEkrani(r.tur, r.ilk)
+        Route.Finaller -> FinalEkrani()
+        Route.Yemek -> YemekEkrani()
+        Route.HavaDurumu -> HavaEkrani()
+        Route.Butce -> ButceEkrani()
+        Route.Aliskanlik -> AliskanlikEkrani()
+        Route.Pazar -> PazarEkrani()
     }
 }
 
