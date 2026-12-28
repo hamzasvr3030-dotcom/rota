@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pusula: halka, kuzey (mavi) ve güney (turuncu) iğne -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3.5" android:pathData="M54,30a24,24 0 1,1 -0.01,0z" />
-    <path android:fillColor="#FFFBBF24" android:pathData="M54,33 L61,54 L47,54 Z" />
-    <path android:fillColor="#FFFF7A45" android:pathData="M54,75 L47,54 L61,54 Z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M54,50.5a3.5,3.5 0 1,1 -0.01,0z" />
+<!-- Turuncu yol ve şu anki yer -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M54,-8C54,14 71,18 71,36S37,60 37,76S54,98 54,116" android:strokeColor="#FFFF7A45" android:strokeWidth="15" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M54,44.5a11.5,11.5 0 1,0 0.01,0z" android:fillColor="#FFEDF3EE" />
+    <path android:pathData="M54,63.5L59.4,50.5L54,53.6L48.6,50.5Z" android:fillColor="#FFC6491A" />
 </vector>

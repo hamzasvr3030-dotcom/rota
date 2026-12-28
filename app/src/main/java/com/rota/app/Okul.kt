@@ -36,8 +36,29 @@ data class OkulVeri(
 )
 
 /** Kullanıcının kendi girdikleri; Rota yedeğine dahildir. */
+@Serializable data class Odev(val id: String = newId(), val ad: String = "Ödev", val not: Int? = null, val yuzde: Int = 10)
+
+/** Bir dersin notları. Final yüzdesi saklanmaz: vize ve ödevlerden artandır, toplam hep 100 olur. */
+@Serializable
+data class DersNot(val vize: Int? = null, val vizeYuzde: Int = 40, val odev: List<Odev> = emptyList(), val fin: Int? = null) {
+    val finYuzde: Int get() = 100 - vizeYuzde - odev.sumOf { it.yuzde }
+    /** Finalden önce toplanan puan (yüzde ile çarpılmış); girilmeyen ödev 0 sayılır. */
+    val onPuan: Int get() = (vize ?: 0) * vizeYuzde + odev.sumOf { (it.not ?: 0) * it.yuzde }
+    /** Vize yüzdesi değişince fark finalden karşılanır. */
+    fun vizeYuzdesi(y: Int) = copy(vizeYuzde = y.coerceIn(0, 100 - odev.sumOf { it.yuzde }))
+    /** Final yüzdesi değişince fark vizeden karşılanır. */
+    fun finYuzdesi(y: Int) = vizeYuzdesi(100 - odev.sumOf { it.yuzde } - y.coerceIn(0, 100))
+    /** Ödevin payı önce vizeden, yetmezse finalden gelir; final yüzdesi olabildiğince korunur. */
+    fun odevYaz(o: Odev): DersNot { val f = finYuzde; val dig = odev.filter { it.id != o.id }.sumOf { it.yuzde }; val y = o.yuzde.coerceIn(0, 100 - dig); val n = o.copy(yuzde = y)
+        val l = if (odev.any { it.id == o.id }) odev.map { if (it.id == o.id) n else it } else odev + n
+        return copy(odev = l, vizeYuzde = (100 - f - dig - y).coerceAtLeast(0)) }
+    fun odevSil(id: String): DersNot { val y = odev.firstOrNull { it.id == id }?.yuzde ?: 0; return copy(odev = odev.filter { it.id != id }, vizeYuzde = vizeYuzde + y) }
+}
+
 @Serializable
 data class OkulKayit(
+    /** ders → vize, ödev ve final notları ile yüzdeleri; yoksa eski genel ayardan doldurulur */
+    val notlar: Map<String, DersNot> = emptyMap(),
     val vize: Map<String, Int> = emptyMap(),
     /** ders → gidilmeyen ders saati */
     val yok: Map<String, Int> = emptyMap(),
@@ -63,6 +84,14 @@ object OkulHesap {
         if (f <= 0) return 0
         return ceil((gecme * 100 - vize * vizeYuzde) / f.toDouble()).toInt().coerceAtLeast(0)
     }
+
+    fun not(k: OkulKayit, ders: String): DersNot = k.notlar[ders] ?: DersNot(vize = k.vize[ders], vizeYuzde = k.vizeYuzde)
+    /** Ödevler dahil, finalden gereken en düşük not. Finalin payı yoksa null. */
+    fun gereken(n: DersNot, gecme: Int): Int? = if (n.finYuzde <= 0) null else ceil((gecme * 100 - n.onPuan) / n.finYuzde.toDouble()).toInt().coerceAtLeast(0)
+    /** Dönem ortalaması × 100; final girilmediyse null. */
+    fun toplam(n: DersNot): Int? = if (n.fin == null && n.finYuzde > 0) null else n.onPuan + (n.fin ?: 0) * n.finYuzde
+    /** Aşağı yuvarlanır ki 49,96 "50" görünmesin. */
+    fun ortalamaYazi(t: Int): String = "${t / 100}" + (t % 100 / 10).let { if (it == 0) "" else ",$it" }
 
     /** 14 haftalık dönemde %30 devamsızlık hakkı, ders saati olarak. */
     fun hak(haftalikSaat: Int) = haftalikSaat * 14 * 30 / 100

@@ -52,4 +52,14 @@ class OkulTest {
         assertEquals("Günaydın, bugün ders yok", OkulHesap.sabah(pzt.plusDays(1), v, null, emptyList()).first)
     }
     @Test fun eskiYedekAcilir() { val d = RJson.decodeFromString(RotaData.serializer(), """{"format":1,"settings":{"name":"x"}}"""); assertEquals(510, d.settings.sabahAt); assertTrue(d.okul.vize.isEmpty()) }
+
+    @Test fun odevliNot() {
+        val a = DersNot(vize = 45); assertEquals(60, a.finYuzde); assertEquals(54, OkulHesap.gereken(a, 50)); assertNull(OkulHesap.toplam(a))
+        val o = Odev(id = "1", not = 90, yuzde = 10); val b = a.odevYaz(o); assertEquals(30, b.vizeYuzde); assertEquals(60, b.finYuzde); assertEquals(46, OkulHesap.gereken(b, 50))   // 50·100 − 45·30 − 90·10 = 2750 → 45,8
+        val c = b.odevYaz(o.copy(yuzde = 50)); assertEquals(0, c.vizeYuzde); assertEquals(50, c.finYuzde); assertEquals(20, b.odevYaz(o.copy(yuzde = 20)).vizeYuzde)
+        assertEquals(a.copy(), b.odevSil("1")); assertEquals(50, b.finYuzdesi(50).finYuzde); assertEquals(40, b.finYuzdesi(50).vizeYuzde); assertEquals(0, b.vizeYuzdesi(99).finYuzde); assertEquals(0, b.finYuzdesi(95).vizeYuzde)
+        assertEquals(5000, OkulHesap.toplam(DersNot(50, 40, fin = 50))); assertEquals("49,9", OkulHesap.ortalamaYazi(4996)); assertEquals("50", OkulHesap.ortalamaYazi(5000))
+        for (y in -5..105) for (z in listOf(b, c)) { listOf(z.vizeYuzdesi(y), z.finYuzdesi(y), z.odevYaz(o.copy(yuzde = y)), z.odevYaz(Odev(yuzde = y))).forEach { n -> assertTrue(n.vizeYuzde >= 0 && n.finYuzde >= 0 && n.odev.all { it.yuzde >= 0 }) } }
+        val k = OkulKayit(vize = mapOf("X" to 45), vizeYuzde = 50); assertEquals(45, OkulHesap.not(k, "X").vize); assertEquals(50, OkulHesap.not(k, "X").finYuzde)
+    }
 }

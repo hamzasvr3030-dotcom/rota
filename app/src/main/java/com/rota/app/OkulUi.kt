@@ -86,21 +86,64 @@ fun GunYolu() {
 @Composable
 fun OkulScreen() {
     val n = simdi(); val v = Okul.veri; val k = Store.data.okul; val ctx = LocalContext.current; val scope = rememberCoroutineScope(); var yuk by remember { mutableStateOf(false) }
-    val sinav = OkulHesap.sinavlar(v, n, k.gecti).firstOrNull(); var ad by rememberSaveable { mutableStateOf("") }; val d = v.dersler.firstOrNull { it.ad == ad } ?: v.dersler.firstOrNull { it.ad == sinav?.ders } ?: v.dersler.firstOrNull(); var sec by remember { mutableStateOf(false) }; var oran by remember { mutableStateOf(false) }
+    val sinav = OkulHesap.sinavlar(v, n, k.gecti).firstOrNull(); var ad by rememberSaveable { mutableStateOf("") }; val d = v.dersler.firstOrNull { it.ad == ad } ?: v.dersler.firstOrNull { it.ad == sinav?.ders } ?: v.dersler.firstOrNull(); var sec by remember { mutableStateOf(false) }
     Sayfa("Okul", sag = { YuvarlakDugme(Icons.Rounded.Refresh, "Yenile", yazi = if (yuk) Tz.turuncu else Tz.krem) { if (!yuk) { yuk = true; scope.launch { val ok = withContext(Dispatchers.IO) { val a = Okul.yenile(ctx, true); val b = Hava.yenile(ctx, 0); Widgets.refreshAll(ctx); a || b }; yuk = false; Snack.show(if (ok) "Güncellendi" else "Bağlanılamadı, eldeki bilgiler duruyor") } } } }) {
-        if (d != null) { val vize = k.vize[d.ad]; var x by remember(d.ad, vize) { mutableFloatStateOf((vize ?: 50).toFloat()) }; val g = OkulHesap.gereken(x.toInt(), k.vizeYuzde, k.gecme)
-            Kart(Tz.krem, Modifier.gir(), yatay = 20, dikey = 18) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { sec = true }, verticalAlignment = Alignment.CenterVertically) { Yazi(d.ad, 17, Tz.zemin, true, Modifier.weight(1f, false), 1); Icon(Icons.Rounded.ExpandMore, "Ders seç", tint = Tz.zemin) }
-                Row(verticalAlignment = Alignment.Bottom) { Yazi(when { vize == null -> "Vizeni kaydırarak gir"; g > 100 -> "Final tek başına yetmiyor"; else -> "Geçmek için finalden en az" }, 17, Tz.zemin, modifier = Modifier.weight(1f).padding(bottom = 10.dp)); Baslik(if (vize == null) "–" else if (g > 100) "100+" else "$g", boy = 92, renk = when { vize == null -> Tz.yosun; g >= 70 -> Tz.kirmizi; g >= 50 -> Tz.kiremit; else -> Tz.orman }) }
-                Row { Yazi("Vize notun", 16, Tz.zemin, true, Modifier.weight(1f)); Yazi("${x.toInt()}", 16, Tz.zemin, true) }
-                Slider(x, { x = it }, valueRange = 0f..100f, onValueChangeFinished = { Okul.kaydet { it.copy(vize = it.vize + (d.ad to x.toInt())) } }, colors = SliderDefaults.colors(thumbColor = Color(0xFFC6491A), activeTrackColor = Color(0xFFC6491A), inactiveTrackColor = Tz.kremCizgi))
-                Yazi("Vize %${k.vizeYuzde}, final %${100 - k.vizeYuzde}, geçme notu ${k.gecme}. Değiştir", 14, Tz.kremYazi, modifier = Modifier.clickable { oran = true }.padding(vertical = 8.dp)) } }
+        if (d != null) NotKarti(d.ad) { sec = true }
         if (sinav != null) Kart(Tz.turuncu, Modifier.padding(top = 12.dp).gir(1), yatay = 20, tikla = { Nav.go(Route.Finaller) }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Baslik("Final yolu", boy = 27, renk = Tz.zemin); Yazi("${v.kisa(sinav.ders)}, ${sinav.at.dayOfMonth} ${Fmt.month(sinav.at.monthValue)}", 16, Tz.zemin) }; Baslik(OkulHesap.gunKaldi(sinav.at, n).let { if (it == 0L) "bugün" else "$it gün" }, boy = 36, renk = Tz.zemin) } }
         Baslik("Devamsızlık", Modifier.padding(4.dp, 18.dp, 4.dp, 4.dp), 27); Devamsizlik()
     }
     if (sec) Alttan({ sec = false }) { v.dersler.forEach { x -> Yazi(x.ad, 18, if (x.ad == d?.ad) Tz.turuncuAcik else Tz.krem, true, Modifier.fillMaxWidth().clickable { ad = x.ad; sec = false }.padding(vertical = 13.dp)) } }
-    if (oran) Alttan({ oran = false }) { Baslik("Vizenin payı", boy = 27); Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(30, 40, 50).forEach { p -> Etiket("%$p", if (k.vizeYuzde == p) Tz.turuncu else Tz.kremKoyu) { Okul.kaydet { it.copy(vizeYuzde = p) } } } }
-        Baslik("Geçme notu", boy = 27); Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(45, 50, 60).forEach { p -> Etiket("$p", if (k.gecme == p) Tz.turuncu else Tz.kremKoyu) { Okul.kaydet { it.copy(gecme = p) } } } } }
+}
+
+/** Tek dersin not hesabı: vize, istenirse ödevler ve final; her birinin notu ve yüzdesi. */
+@Composable
+private fun NotKarti(ders: String, dersSec: () -> Unit) {
+    val k = Store.data.okul; val n = OkulHesap.not(k, ders); var acik by remember(ders) { mutableStateOf<String?>(null) }
+    fun yaz(f: (DersNot) -> DersNot) = Okul.kaydet { it.copy(notlar = it.notlar + (ders to f(OkulHesap.not(it, ders)))) }
+    val t = OkulHesap.toplam(n); val g = OkulHesap.gereken(n, k.gecme); val eksik = n.odev.any { it.not == null && it.yuzde > 0 }; val vizeYok = n.vize == null && n.vizeYuzde > 0
+    Kart(Tz.krem, Modifier.gir(), yatay = 20, dikey = 18) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(onClick = dersSec), verticalAlignment = Alignment.CenterVertically) { Yazi(ders, 17, Tz.zemin, true, Modifier.weight(1f, false), 1); Icon(Icons.Rounded.ExpandMore, "Ders seç", tint = Tz.zemin) }
+        val gecti = t != null && t >= k.gecme * 100
+        Row(verticalAlignment = Alignment.Bottom) {
+            Yazi(when { vizeYok -> "Vize notunu yaz"; t != null -> if (gecti) "Ortalaman, geçme notunun üstünde" else "Ortalaman, geçme notunun altında"; g!! > 100 -> "Final tek başına yetmiyor"; else -> "Geçmek için finalden en az" }, 17, Tz.zemin, modifier = Modifier.weight(1f).padding(bottom = 10.dp))
+            Baslik(when { vizeYok -> "–"; t != null -> OkulHesap.ortalamaYazi(t); g!! > 100 -> "100+"; else -> "$g" }, boy = 84, renk = when { vizeYok -> Tz.yosun; t != null -> if (gecti) Tz.orman else Tz.kirmizi; g!! >= 70 -> Tz.kirmizi; g >= 50 -> Tz.kiremit; else -> Tz.orman }) }
+        // yüzdelerin yolu: her parçanın genişliği payıdır
+        Row(Modifier.padding(vertical = 8.dp).fillMaxWidth().height(12.dp).clip(CircleShape)) { (listOf(n.vizeYuzde to Tz.kor) + n.odev.map { it.yuzde to Tz.sari } + (n.finYuzde to Tz.tepe1)).forEach { (y, r) -> if (y > 0) Box(Modifier.weight(y.toFloat()).fillMaxHeight().background(r)) } }
+        NotSatiri("Vize", Tz.kor, n.vizeYuzde, n.vize, { acik = "v" }) { x -> yaz { it.copy(vize = x) } }
+        n.odev.forEach { o -> key(o.id) { NotSatiri(o.ad, Tz.sari, o.yuzde, o.not, { acik = o.id }) { x -> yaz { d -> d.copy(odev = d.odev.map { if (it.id == o.id) it.copy(not = x) else it }) } } } }
+        NotSatiri("Final", Tz.tepe1, n.finYuzde, n.fin, { acik = "f" }) { x -> yaz { it.copy(fin = x) } }
+        if (eksik && !vizeYok) Yazi("Notu yazılmayan ödev şimdilik 0 sayılıyor", 14, Tz.kiremit, true, Modifier.padding(top = 4.dp))
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GenisDugme("Ödev ekle", Modifier.weight(1f), Tz.zemin, Tz.krem, 48, n.odev.sumOf { it.yuzde } < 100) { val o = Odev(ad = if (n.odev.isEmpty()) "Ödev" else "Ödev ${n.odev.size + 1}"); yaz { it.odevYaz(o) }; acik = o.id }
+            GenisDugme("Geçme notu ${k.gecme}", Modifier.weight(1f), Tz.kremKoyu, Tz.zemin, 48) { acik = "g" } }
+    }
+    acik?.let { a -> Alttan({ acik = null }) { val o = n.odev.firstOrNull { it.id == a }
+        when {
+            a == "g" -> { Baslik("Geçme notu", boy = 30); Secenek(k.gecme, listOf(40, 45, 50, 60), "") { x -> Okul.kaydet { it.copy(gecme = x.coerceIn(0, 100)) } } }
+            a == "v" -> { Baslik("Vizenin yüzdesi", boy = 30); Yazi("Değişen pay finale geçer. Final: %${n.finYuzde}", 16, Tz.soluk); Secenek(n.vizeYuzde, listOf(20, 30, 40, 50), "%") { x -> yaz { it.vizeYuzdesi(x) } } }
+            a == "f" -> { Baslik("Finalin yüzdesi", boy = 30); Yazi("Değişen pay vizeye geçer. Vize: %${n.vizeYuzde}", 16, Tz.soluk); Secenek(n.finYuzde, listOf(40, 50, 60, 70), "%") { x -> yaz { it.finYuzdesi(x) } } }
+            o != null -> { Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Tz.krem).padding(18.dp, 12.dp)) { SadeAlan(o.ad, { y -> yaz { d -> d.copy(odev = d.odev.map { if (it.id == a) it.copy(ad = y.take(40)) else it }) } }, "Ödevin adı", Modifier.fillMaxWidth(), 20, tekSatir = true, kalin = true) }
+                Yazi("Ödevin payı vizeden düşer. Vize: %${n.vizeYuzde}, final: %${n.finYuzde}", 16, Tz.soluk, modifier = Modifier.padding(top = 12.dp)); Secenek(o.yuzde, listOf(5, 10, 15, 20), "%") { x -> yaz { it.odevYaz(o.copy(yuzde = x)) } }
+                GenisDugme("Ödevi sil", Modifier.fillMaxWidth().padding(top = 6.dp), Tz.kirmizi, Color.White, 48) { val eski = n; acik = null; yaz { it.odevSil(a) }; Snack.show("${o.ad} silindi") { yaz { eski } } } }
+        }
+        GenisDugme("Tamam", Modifier.fillMaxWidth().padding(top = 10.dp)) { acik = null } } }
+}
+
+@Composable
+private fun NotSatiri(ad: String, renk: Color, yuzde: Int, not: Int?, yuzdeSec: () -> Unit, yaz: (Int?) -> Unit) =
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(12.dp).clip(CircleShape).background(renk)); Yazi(ad.ifBlank { "Ödev" }, 18, Tz.zemin, true, Modifier.padding(start = 10.dp, end = 8.dp).weight(1f), 1)
+        Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(Tz.kremKoyu).clickable(onClickLabel = "$ad yüzdesini seç", onClick = yuzdeSec).padding(start = 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) { Yazi("%$yuzde", 17, Tz.zemin, true, satir = 1); Icon(Icons.Rounded.ExpandMore, null, Modifier.size(20.dp), tint = Tz.zemin) }
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.width(74.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+            SadeAlan(not?.toString() ?: "", { s -> val c = s.filter(Char::isDigit); if (c.isEmpty()) yaz(null) else c.toIntOrNull()?.takeIf { it <= 100 }?.let(yaz) }, "Not", boy = 20, tekSatir = true, sayi = true, kalin = true) }
+    }
+
+/** Hazır değerler ve 1'er artırıp azaltma. */
+@Composable
+private fun Secenek(v: Int, hazir: List<Int>, on: String, sec: (Int) -> Unit) = Column(Modifier.padding(vertical = 12.dp)) {
+    Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) { YuvarlakDugme(Icons.Rounded.Remove, "Azalt", boy = 56) { sec(v - 1) }; Baslik("$on$v", Modifier.widthIn(min = 150.dp).wrapContentWidth(), 64); YuvarlakDugme(Icons.Rounded.Add, "Artır", boy = 56) { sec(v + 1) } }
+    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { hazir.forEach { h -> GenisDugme("$on$h", Modifier.weight(1f), if (h == v) Tz.turuncu else Tz.cizgi, if (h == v) Tz.zemin else Tz.krem, 48) { sec(h) } } }
 }
 
 @Composable
