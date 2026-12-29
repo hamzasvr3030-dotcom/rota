@@ -160,7 +160,7 @@ object Reminders {
             .apply { if (!hide && '\n' in text) setStyle(NotificationCompat.BigTextStyle().bigText(text)) }
             .setVisibility(if (hide) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(NotificationCompat.Builder(ctx, ch).setSmallIcon(R.drawable.ic_notif).setContentTitle("ROTA").setContentText("Hatırlatman var").build())
-            .setContentIntent(p).setAutoCancel(true).setColor(0xFFFF7A45.toInt()).build()
+            .setContentIntent(p).setAutoCancel(true).setColor(0xFFD69A83.toInt()).build()
         runCatching { NotificationManagerCompat.from(ctx).notify(id, n) }
     }
 }

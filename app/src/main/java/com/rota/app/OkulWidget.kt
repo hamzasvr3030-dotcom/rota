@@ -40,7 +40,7 @@ class OkulWidget : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, o: android.os.Bundle) = onUpdate(ctx, mgr, intArrayOf(id))
 
     private fun satir(ctx: Context, x: SinavAn, n: LocalDateTime, veri: OkulVeri, ilk: Boolean) = RemoteViews(ctx.packageName, R.layout.widget_sinav_satir).apply {
-        setTextViewText(R.id.ws_t, "${x.at.dayOfMonth} ${Fmt.month(x.at.monthValue).take(3)} ${Fmt.dow(x.at.toLocalDate(), true)}"); setTextColor(R.id.ws_t, if (ilk) 0xFFFF8A5B.toInt() else if (x.but) 0xFF8CC7E8.toInt() else 0xFFA9BDB6.toInt())
+        setTextViewText(R.id.ws_t, "${x.at.dayOfMonth} ${Fmt.month(x.at.monthValue).take(3)} ${Fmt.dow(x.at.toLocalDate(), true)}"); setTextColor(R.id.ws_t, if (ilk) 0xFFD69A83.toInt() else if (x.but) 0xFFA9BAC4.toInt() else 0xFF9BA1A5.toInt())
         setTextViewText(R.id.ws_n, veri.kisa(x.ders)); setTextViewText(R.id.ws_s, x.salon); setTextViewText(R.id.ws_g, gunSay(OkulHesap.gunKaldi(x.at, n)))
     }
 }

@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-private val renkler = listOf(Tz.turuncu, Tz.gok, Tz.yesil, Tz.sari, Color(0xFFE79AC0), Color(0xFFB9A4F0))
+private val renkler = listOf(Tz.turuncu, Tz.gok, Tz.yesil, Tz.sari, Color(0xFFCBA0B4), Color(0xFFBBA9CF))
 fun dersRengi(ad: String): Color = renkler[Okul.veri.dersler.indexOfFirst { it.ad == ad }.coerceAtLeast(0) % renkler.size]
 private fun ond(d: Double) = String.format(TR, "%.2f", d)
 
@@ -40,13 +40,13 @@ fun CalismaEkrani() {
     Sayfa("Çalışma planı", if (c.acik) "Günde en çok ${Fmt.dur(c.gunluk)}" else null, { if (c.acik) YuvarlakDugme(Icons.Rounded.Tune, "Günlük süre", boy = 44) { sure = true } }) {
         if (sinavlar.isEmpty()) { Yazi("Önünde sınav yok. Yeni sınavlar gelince plan buradan kurulur.", 18, Tz.soluk); return@Sayfa }
         if (!c.acik) {
-            Kart(Tz.krem, Modifier.gir(), yatay = 22, dikey = 20) { Baslik("${sinavlar.size} sınav, ${OkulHesap.gunKaldi(sinavlar.first().at, n)} gün", boy = 38, renk = Tz.zemin)
-                Yazi("Derslerin, işlerin ve öğünler dışındaki boş saatlere 50 dakikalık çalışmalar yerleştiririm. Notu zayıf ve sınavı yakın ders öne geçer. Kaçırdığın gün kalan günlere yayılır.", 17, Tz.zemin, modifier = Modifier.padding(vertical = 10.dp))
-                GenisDugme("Planı kur", Modifier.fillMaxWidth(), Tz.zemin, Tz.krem) { kur { it.copy(acik = true) } } }
+            Kart(Tz.kart, Modifier.gir(), yatay = 22, dikey = 20) { Baslik("${sinavlar.size} sınav, ${OkulHesap.gunKaldi(sinavlar.first().at, n)} gün", boy = 38, renk = Tz.krem)
+                Yazi("Derslerin, işlerin ve öğünler dışındaki boş saatlere 50 dakikalık çalışmalar yerleştiririm. Notu zayıf ve sınavı yakın ders öne geçer. Kaçırdığın gün kalan günlere yayılır.", 17, Tz.krem, modifier = Modifier.padding(vertical = 10.dp))
+                GenisDugme("Planı kur", Modifier.fillMaxWidth(), Tz.turuncu, Tz.zemin) { kur { it.copy(acik = true) } } }
             return@Sayfa
         }
         val top = c.dilimler.size; val bit = c.dilimler.count { it.bitti }
-        Kart(Tz.krem, Modifier.gir(), yatay = 20, dikey = 16) { Row(verticalAlignment = Alignment.Bottom) { Yazi("Tamamlanan", 17, Tz.zemin, true, Modifier.weight(1f).padding(bottom = 8.dp)); Baslik("%${if (top == 0) 0 else bit * 100 / top}", boy = 58, renk = Tz.zemin) }
+        Kart(Tz.kart, Modifier.gir(), yatay = 20, dikey = 16) { Row(verticalAlignment = Alignment.Bottom) { Yazi("Tamamlanan", 17, Tz.krem, true, Modifier.weight(1f).padding(bottom = 8.dp)); Baslik("%${if (top == 0) 0 else bit * 100 / top}", boy = 58, renk = Tz.krem) }
             Cubuk(if (top == 0) 0f else bit.toFloat() / top, Tz.kor, Tz.kremCizgi, 14); Yazi("$bit / $top çalışma", 15, Tz.kremYazi, modifier = Modifier.padding(top = 6.dp)) }
         Row(Modifier.padding(vertical = 14.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) { sinavlar.forEachIndexed { i, s -> val l = c.dilimler.filter { it.ders == s.ders }; val haric = s.ders in c.haric
             Column(Modifier.width(148.dp).gir(i.coerceAtMost(4)).clip(RoundedCornerShape(20.dp)).background(Tz.kart).clickable(onClickLabel = "Konuları yaz") { konu = s.ders }.padding(14.dp, 12.dp)) {
@@ -75,9 +75,9 @@ fun CalismaEkrani() {
 @Composable
 private fun DilimSatiri(x: Dilim, bugun: Boolean) = Row(Modifier.padding(vertical = 4.dp).fillMaxWidth().heightIn(min = 68.dp).clip(RoundedCornerShape(20.dp)).background(Tz.kart), verticalAlignment = Alignment.CenterVertically) {
     Box(Modifier.width(8.dp).height(68.dp).background(dersRengi(x.ders)))
-    if (bugun) Box(Modifier.size(52.dp).clip(CircleShape).clickable(role = Role.Checkbox, onClickLabel = if (x.bitti) "Geri al" else "Bitti") { CalismaPlani.bitir(x.id, !x.bitti) }, contentAlignment = Alignment.Center) { Box(Modifier.size(26.dp).then(if (x.bitti) Modifier.background(Tz.turuncu, CircleShape) else Modifier.border(2.5.dp, Tz.yosun, CircleShape)), contentAlignment = Alignment.Center) { if (x.bitti) Icon(Icons.Rounded.Check, null, Modifier.size(18.dp), tint = Tz.zemin) } } else Spacer(Modifier.width(14.dp))
+    if (bugun) Box(Modifier.size(52.dp).clip(CircleShape).clickable(role = Role.Checkbox, onClickLabel = if (x.bitti) "Geri al" else "Bitti") { CalismaPlani.bitir(x.id, !x.bitti) }, contentAlignment = Alignment.Center) { Box(Modifier.size(26.dp).then(if (x.bitti) Modifier.background(Tz.turuncu, CircleShape) else Modifier.border(2.5.dp, Tz.yosun, CircleShape)), contentAlignment = Alignment.Center) { if (x.bitti) Icon(Icons.Rounded.Check, null, Modifier.size(18.dp), tint = Tz.krem) } } else Spacer(Modifier.width(14.dp))
     Column(Modifier.weight(1f).padding(vertical = 8.dp)) { Yazi("${Fmt.time(x.bas)} – ${Fmt.time(x.bas + x.dk)}", 14, Tz.soluk); Yazi(Okul.veri.kisa(x.ders), 18, if (x.bitti) Tz.soluk else Tz.krem, true, satir = 1); Yazi(x.konu, 15, Tz.soluk, satir = 2) }
-    if (bugun && !x.bitti) { GenisDugme("Başla", renk = Tz.gok, yazi = Tz.gece, boy = 44) { dilimBasla(x) }; Spacer(Modifier.width(14.dp)) }
+    if (bugun && !x.bitti) { GenisDugme("Başla", renk = Tz.cizgi, yazi = Tz.krem, boy = 44) { dilimBasla(x) }; Spacer(Modifier.width(14.dp)) }
 }
 
 // ============================ Dönem ortalaması ============================
@@ -87,10 +87,10 @@ fun OrtalamaEkrani() {
     fun yaz(f: (OrtKayit) -> OrtKayit) = Store.update { it.copy(ort = f(it.ort)) }
     val donem = Ortalama.donem(k, o, l); val genel = Ortalama.genel(k, o, l); val ger = Ortalama.gereken(k, o, l); val acik = l.any { !Ortalama.kesin(k, it) }
     Sayfa("Ortalama", "Notları kaydır, sonucu gör") {
-        Kart(Tz.krem, Modifier.gir(), yatay = 20, dikey = 18) {
-            Row(verticalAlignment = Alignment.Bottom) { Yazi("Dönem ortalaman", 17, Tz.zemin, true, Modifier.weight(1f).padding(bottom = 14.dp)); Baslik(donem?.let(::ond) ?: "–", boy = 84, renk = when { donem == null -> Tz.yosun; donem >= o.hedef -> Tz.orman; donem >= 2 -> Tz.kiremit; else -> Tz.kirmizi }) }
-            Canvas(Modifier.fillMaxWidth().height(22.dp).padding(vertical = 3.dp)) { val h = size.height; drawRoundRect(Tz.kremCizgi, cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2)); if (donem != null) drawRoundRect(Tz.kor, size = Size((size.width * donem / 4).toFloat().coerceAtLeast(h), h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2)); val x = (size.width * o.hedef / 4).toFloat(); drawLine(Tz.zemin, Offset(x, -4f), Offset(x, h + 4f), 4.dp.toPx()) }
-            if (genel != null) Yazi("Genel ortalaman ${ond(genel)} olur", 17, Tz.zemin, true, Modifier.padding(top = 6.dp)) }
+        Kart(Tz.kart, Modifier.gir(), yatay = 20, dikey = 18) {
+            Row(verticalAlignment = Alignment.Bottom) { Yazi("Dönem ortalaman", 17, Tz.krem, true, Modifier.weight(1f).padding(bottom = 14.dp)); Baslik(donem?.let(::ond) ?: "–", boy = 84, renk = when { donem == null -> Tz.yosun; donem >= o.hedef -> Tz.orman; donem >= 2 -> Tz.kiremit; else -> Tz.kirmizi }) }
+            Canvas(Modifier.fillMaxWidth().height(12.dp).padding(vertical = 3.dp)) { val h = size.height; drawRoundRect(Tz.kremCizgi, cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2)); if (donem != null) drawRoundRect(Tz.kor, size = Size((size.width * donem / 4).toFloat().coerceAtLeast(h), h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2)); val x = (size.width * o.hedef / 4).toFloat(); drawLine(Tz.krem, Offset(x, -4f), Offset(x, h + 4f), 2.dp.toPx()) }
+            if (genel != null) Yazi("Genel ortalaman ${ond(genel)} olur", 17, Tz.krem, true, Modifier.padding(top = 6.dp)) }
         Row(Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tz.kart).padding(18.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Yazi("Hedefin", 18, kalin = true)
             Yazi(when { !acik -> if ((donem ?: 0.0) >= o.hedef) "Hedefe ulaştın" else "Bütün notlar belli, hedef tutmadı"; ger == null -> "Kalan derslerin hepsi AA olsa da yetmiyor"; else -> "Kalan her dersten en az ${ger.second} (${ger.first})" }, 15, Tz.soluk) }
             YuvarlakDugme(Icons.Rounded.Remove, "Hedefi azalt", Tz.cizgi, boy = 44) { yaz { it.copy(hedef = (it.hedef - .1).coerceAtLeast(1.0)) } }; Baslik(ond(o.hedef), Modifier.padding(horizontal = 10.dp), 30); YuvarlakDugme(Icons.Rounded.Add, "Hedefi artır", Tz.cizgi, boy = 44) { yaz { it.copy(hedef = (it.hedef + .1).coerceAtMost(4.0)) } } }
@@ -114,18 +114,16 @@ fun OrtalamaEkrani() {
 // ============================ Borç defteri ============================
 @Composable
 fun BorcEkrani() {
-    val hep = Store.data.borc; val (al, ver) = BorcHesap.toplam(hep); val a = acilis(1100); val ctx = LocalContext.current; var yeni by remember { mutableStateOf<Borc?>(null) }; var form by remember { mutableStateOf(false) }
+    val hep = Store.data.borc; val (al, ver) = BorcHesap.toplam(hep); val ctx = LocalContext.current; var yeni by remember { mutableStateOf<Borc?>(null) }; var form by remember { mutableStateOf(false) }
     val acik = BorcHesap.acik(hep).sortedWith(compareBy({ it.vade ?: Long.MAX_VALUE }, { it.day })); val biten = hep.filter { it.sil == null && it.odendi != null }.sortedByDescending { it.odendi }.take(20)
     Sayfa("Borçlar", sag = { YuvarlakDugme(Icons.Rounded.Add, "Borç ekle", Tz.turuncu, Tz.zemin) { yeni = null; form = true } }) {
-        Kart(Tz.krem, Modifier.gir(), yatay = 20, dikey = 18) { Cizim(302f, 116f, Modifier.fillMaxWidth(), "Terazi: alacağın ${ButceHesap.tl(al)}, borcun ${ButceHesap.tl(ver)}") {
-                val t = if (al + ver == 0.0) 0f else ((al - ver) / (al + ver)).toFloat() * a.value; val e = t * 20f; drawLine(Tz.zemin, Offset(151f, 22f), Offset(151f, 110f), 6f, StrokeCap.Round); drawLine(Tz.zemin, Offset(118f, 112f), Offset(184f, 112f), 6f, StrokeCap.Round); drawLine(Tz.zemin, Offset(56f, 30f + e), Offset(246f, 30f - e), 6f, StrokeCap.Round); drawCircle(Tz.zemin, 8f, Offset(151f, 28f))
-                listOf(Triple(56f, 30f + e, Tz.orman), Triple(246f, 30f - e, Tz.kor)).forEach { (x, y, r) -> drawLine(Tz.zemin, Offset(x, y), Offset(x - 28f, y + 34f), 2.5f); drawLine(Tz.zemin, Offset(x, y), Offset(x + 28f, y + 34f), 2.5f); drawArc(r, 0f, 180f, true, Offset(x - 34f, y + 14f), Size(68f, 40f)) } }
-            Row(Modifier.padding(top = 8.dp)) { Column(Modifier.weight(1f)) { Yazi("Alacağın", 15, Tz.orman, true); Baslik(ButceHesap.tl(al), boy = 34, renk = Tz.zemin) }; Column(horizontalAlignment = Alignment.End) { Yazi("Borcun", 15, Tz.kiremit, true); Baslik(ButceHesap.tl(ver), boy = 34, renk = Tz.zemin) } } }
+        Kart(Tz.kart, Modifier.gir(), yatay = 20, dikey = 18) {
+            Row(Modifier.padding(top = 8.dp)) { Column(Modifier.weight(1f)) { Yazi("Alacağın", 15, Tz.orman, true); Baslik(ButceHesap.tl(al), boy = 34, renk = Tz.krem) }; Column(horizontalAlignment = Alignment.End) { Yazi("Borcun", 15, Tz.kiremit, true); Baslik(ButceHesap.tl(ver), boy = 34, renk = Tz.krem) } } }
         Spacer(Modifier.height(14.dp)); if (acik.isEmpty()) Yazi("Açık borç yok. Artıya bas ya da söyle: “Robin'e 200 TL borç verdim”", 17, Tz.soluk, modifier = Modifier.padding(4.dp))
         acik.forEachIndexed { i, b -> val gec = b.vade != null && b.vade < today()
             Row(Modifier.padding(vertical = 4.dp).gir(i.coerceAtMost(6)).fillMaxWidth().heightIn(min = 68.dp).clip(RoundedCornerShape(20.dp)).background(Tz.kart).combinedClickable(onLongClickLabel = "Seç", onLongClick = { Nav.go(Route.Secim("borc", b.id)) }) { yeni = b; form = true }.padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Yazi(b.kisi, 18, kalin = true, satir = 1); Yazi((if (b.ver) "Sana borçlu" else "Sen borçlusun") + (b.vade?.let { ", ${Fmt.day(it)}" } ?: "") + (if (b.not.isBlank()) "" else ", ${b.not}"), 15, if (gec) Tz.turuncuAcik else Tz.soluk, satir = 2) }
-                Yazi(ButceHesap.tl(b.tutar), 18, if (b.ver) Tz.yesil else Tz.turuncuAcik, true, Modifier.padding(horizontal = 10.dp)); GenisDugme(if (b.ver) "Aldım" else "Ödedim", renk = Tz.gok, yazi = Tz.gece, boy = 44) { BorcHesap.degis(b.id) { it.copy(odendi = now()) }; Reminders.rescheduleAll(ctx); Snack.show("${b.kisi}: kapandı") { BorcHesap.degis(b.id) { it.copy(odendi = null) } } } } }
+                Yazi(ButceHesap.tl(b.tutar), 18, if (b.ver) Tz.yesil else Tz.turuncuAcik, true, Modifier.padding(horizontal = 10.dp)); GenisDugme(if (b.ver) "Aldım" else "Ödedim", renk = Tz.cizgi, yazi = Tz.krem, boy = 44) { BorcHesap.degis(b.id) { it.copy(odendi = now()) }; Reminders.rescheduleAll(ctx); Snack.show("${b.kisi}: kapandı") { BorcHesap.degis(b.id) { it.copy(odendi = null) } } } } }
         if (biten.isNotEmpty()) { Baslik("Kapananlar", Modifier.padding(4.dp, 16.dp, 4.dp, 4.dp), 27); biten.forEach { b -> Row(Modifier.fillMaxWidth().clickable { Nav.go(Route.Secim("borc", b.id)) }.padding(4.dp, 10.dp)) { Yazi("${b.kisi}, " + if (b.ver) "aldın" else "ödedin", 17, Tz.soluk, modifier = Modifier.weight(1f)); Yazi(ButceHesap.tl(b.tutar), 17, Tz.soluk) } } }
     }
     if (form) BorcFormu(yeni) { form = false; Reminders.rescheduleAll(ctx) }
@@ -147,9 +145,9 @@ private fun BorcFormu(b: Borc?, kapat: () -> Unit) = Alttan(kapat) {
 @Composable
 fun AnlikKartlar(n: LocalDateTime) {
     val d = Store.data; val v = Okul.veri; val ctx = LocalContext.current
-    if (d.settings.yoklama) Yoklama.bekleyen(v, d.okul, n).forEach { x -> Kart(Tz.krem, Modifier.padding(16.dp, 6.dp).gir(), yatay = 18) { Yazi("${v.kisa(x.ders)} dersine girdin mi?", 19, Tz.zemin, true)
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { GenisDugme("Girdim", Modifier.weight(1f), Tz.orman, Color.White, 48) { Okul.kaydet { Yoklama.isle(it, v, x, true) } }
-            GenisDugme("Girmedim", Modifier.weight(1f), Tz.kremKoyu, Tz.zemin, 48) { val eski = Store.data.okul; Okul.kaydet { Yoklama.isle(it, v, x, false) }; Snack.show("${Yoklama.saat(v, x)} saat devamsızlık yazıldı") { Okul.kaydet { eski } }; Reminders.rescheduleAll(ctx) } } } }
-    BosSaat.bul(d, v, n)?.let { o -> Kart(Tz.gok, Modifier.padding(16.dp, 6.dp).gir(), yatay = 18) { Yazi("Saat ${Fmt.time(o.bit)} olana kadar ${Fmt.dur(o.bit - o.bas)} boşsun", 15, Tz.gece, true)
-        Row(verticalAlignment = Alignment.CenterVertically) { Yazi(o.dilim?.let { "${v.kisa(it.ders)}: ${it.konu}" } ?: o.gorev!!.title, 20, Tz.gece, true, Modifier.weight(1f).padding(end = 10.dp), 2); GenisDugme("Başla", renk = Tz.gece, yazi = Tz.krem, boy = 48) { o.dilim?.let(::dilimBasla) ?: Nav.tab(Route.Focus(o.gorev!!.id)) } } } }
+    if (d.settings.yoklama) Yoklama.bekleyen(v, d.okul, n).forEach { x -> Kart(Tz.kart, Modifier.padding(16.dp, 6.dp).gir(), yatay = 18) { Yazi("${v.kisa(x.ders)} dersine girdin mi?", 19, Tz.krem, true)
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { GenisDugme("Girdim", Modifier.weight(1f), Tz.orman, Tz.zemin, 48) { Okul.kaydet { Yoklama.isle(it, v, x, true) } }
+            GenisDugme("Girmedim", Modifier.weight(1f), Tz.cizgi, Tz.krem, 48) { val eski = Store.data.okul; Okul.kaydet { Yoklama.isle(it, v, x, false) }; Snack.show("${Yoklama.saat(v, x)} saat devamsızlık yazıldı") { Okul.kaydet { eski } }; Reminders.rescheduleAll(ctx) } } } }
+    BosSaat.bul(d, v, n)?.let { o -> Kart(Tz.kart, Modifier.padding(16.dp, 6.dp).gir(), yatay = 18) { Yazi("Saat ${Fmt.time(o.bit)} olana kadar ${Fmt.dur(o.bit - o.bas)} boşsun", 15, Tz.krem, true)
+        Row(verticalAlignment = Alignment.CenterVertically) { Yazi(o.dilim?.let { "${v.kisa(it.ders)}: ${it.konu}" } ?: o.gorev!!.title, 20, Tz.krem, true, Modifier.weight(1f).padding(end = 10.dp), 2); GenisDugme("Başla", renk = Tz.turuncu, yazi = Tz.zemin, boy = 48) { o.dilim?.let(::dilimBasla) ?: Nav.tab(Route.Focus(o.gorev!!.id)) } } } }
 }

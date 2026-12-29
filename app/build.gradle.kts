@@ -12,8 +12,8 @@ android {
         applicationId = "com.rota.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "3.4.0"
+        versionCode = 20
+        versionName = "3.5.0"
     }
 
     buildTypes {
