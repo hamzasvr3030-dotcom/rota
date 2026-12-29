@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="sesle" android:enabled="true" android:icon="@drawable/ic_mik" android:shortcutShortLabel="@string/kisa_sesle"><intent android:action="android.intent.action.VIEW" android:targetPackage="com.rota.app" android:targetClass="com.rota.app.MainActivity"><extra android:name="go" android:value="sesle" /></intent></shortcut>
+    <shortcut android:shortcutId="calis" android:enabled="true" android:icon="@drawable/ic_mik_plan" android:shortcutShortLabel="@string/kisa_plan"><intent android:action="android.intent.action.VIEW" android:targetPackage="com.rota.app" android:targetClass="com.rota.app.MainActivity"><extra android:name="go" android:value="plan" /></intent></shortcut>
+</shortcuts>

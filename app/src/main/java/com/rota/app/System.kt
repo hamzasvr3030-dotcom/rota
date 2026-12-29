@@ -137,7 +137,9 @@ object Reminders {
         Okul.init(ctx)
         s.sabahAt?.let { add(nextDaily(it), "sabah", "") }
         val ldt = LocalDateTime.now()
-        if (s.dersUyari) Uyari.dersler(Okul.veri, ldt)?.let { (z, x) -> add(z.ms(), "ders", "${x.gun}~${x.bas}") }
+        Hava.init(ctx); YeniUyari.kur(d, ldt, ::add)
+        // günün ilk dersinde çıkış uyarısı varsa 15 dakika uyarısı tekrarlanmaz
+        if (s.dersUyari) Uyari.dersler(Okul.veri, ldt, atla = s.yolDk != null)?.let { (z, x) -> add(z.ms(), "ders", "${x.gun}~${x.bas}") }
         if (s.sinavUyari) Uyari.sinavlar(Okul.veri, ldt, d.okul.gecti).forEach { (z, x) -> add(z.ms(), "sinav", "${x.ders}~${x.at}~${z.toLocalDate()}") }
         if (s.pazarOzeti) add(Uyari.pazar(ldt).ms(), "pazar", "")
         // ders ve sınav widget'ı sıradaki derse kendiliğinden geçsin
@@ -176,6 +178,7 @@ class ReminderReceiver : BroadcastReceiver() {
         if (kind == "okulw") { Widgets.refreshAll(ctx); Reminders.rescheduleAll(ctx); return }
         val nowMin = LocalDateTime.now().let { it.hour * 60 + it.minute }
         val d = Store.data
+        if (YeniUyari.geldi(ctx, kind, id)) { Reminders.rescheduleAll(ctx); return }
         if (!Reminders.quiet(nowMin) || kind == "focus") when (kind) {
             "task" -> Store.task(id)?.takeIf { it.status == TaskStatus.OPEN }?.let { t ->
                 Reminders.notify(ctx, id.hashCode(), Reminders.CH_TASK, t.title, listOfNotNull(t.time?.let { "Saat ${Fmt.time(it)}" }, t.category.ifBlank { null }).joinToString(" · ").ifBlank { "Görev zamanı" }, Intent().putExtra("go", "task").putExtra("id", id))

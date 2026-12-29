@@ -348,14 +348,15 @@ fun TrashScreen() {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Çöp kutusu", back = { Nav.back() }) { if (items.isNotEmpty()) TextButton(onClick = { empty = true }) { Text("Boşalt", color = RC.Red) } }
         Text("Silinenler 30 gün burada kalır, sonra kalıcı olarak silinir.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp))
-        val gs = Store.data.gunluk.filter { it.sil != null && (it.title + it.body).isNotBlank() }; val hs = Store.data.butce.kalem.filter { it.sil != null }
-        if (items.isEmpty() && gs.isEmpty() && hs.isEmpty()) Empty(Icons.Rounded.DeleteOutline, "Çöp kutusu boş", "Silinen kayıtlar burada görünür.")
+        val gs = Store.data.gunluk.filter { it.sil != null && (it.title + it.body).isNotBlank() }; val hs = Store.data.butce.kalem.filter { it.sil != null }; val bs = Store.data.borc.filter { it.sil != null }
+        if (items.isEmpty() && gs.isEmpty() && hs.isEmpty() && bs.isEmpty()) Empty(Icons.Rounded.DeleteOutline, "Çöp kutusu boş", "Silinen kayıtlar burada görünür.")
         LazyColumn(contentPadding = PaddingValues(16.dp)) {
             val satir: @Composable (String, String, () -> Unit) -> Unit = { ad, alt, geri -> RCard(Modifier.fillMaxWidth().padding(vertical = 4.dp), pad = 12.dp) { Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(ad, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(alt, color = Muted, fontSize = 13.sp) }
                 TextButton(onClick = { geri(); Snack.show("Geri alındı") }) { Text("Geri al") } } } }
             items(gs, key = { "g" + it.id }) { g -> satir(if (Store.s.gunlukKilit) "Günlük kaydı" else g.title.ifBlank { g.body.take(60) }, "Günlük, ${Fmt.day(g.day)}") { GunlukDepo.geriAl(setOf(g.id)) } }
             items(hs, key = { "h" + it.id }) { h -> satir(ButceHesap.tl(h.tutar) + " " + h.not, "Harcama, ${Fmt.day(h.day)}") { ButceHesap.sil(setOf(h.id), true) } }
+            items(bs, key = { "b" + it.id }) { b -> satir("${b.kisi}, ${ButceHesap.tl(b.tutar)}", "Borç, ${Fmt.day(b.day)}") { BorcHesap.sil(setOf(b.id), true) } }
             items(items, key = { it.id }) { t ->
                 val (ic, c) = kindIcon(t.kind)
                 RCard(Modifier.fillMaxWidth().padding(vertical = 4.dp), pad = 8.dp) {

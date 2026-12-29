@@ -50,7 +50,7 @@ fun simdi(): LocalDateTime {
 @Composable
 private fun akis(): State<Float> = dongu(2200)
 
-private data class Durak(val bas: Int, val bit: Int, val ust: String, val ad: String, val tur: Int, val gorev: String? = null, val odak: Boolean = false, val bitti: Boolean = false, val ac: () -> Unit)
+private data class Durak(val bas: Int, val bit: Int, val ust: String, val ad: String, val tur: Int, val gorev: String? = null, val odak: Boolean = false, val bitti: Boolean = false, val calis: (() -> Unit)? = null, val ac: () -> Unit)
 
 private fun yolParcasi(a: Float, h: Float) = Path().apply { moveTo(60f, 0f); cubicTo(60f, h * .2f, a, h * .25f, a, h / 2); cubicTo(a, h * .75f, 60f, h * .8f, 60f, h) }
 
@@ -58,14 +58,16 @@ private fun yolParcasi(a: Float, h: Float) = Path().apply { moveTo(60f, 0f); cub
 @Composable
 fun GunYolu() {
     val n = simdi(); val dk = n.hour * 60 + n.minute; val v = Okul.veri; val gun = n.toLocalDate(); val d = Store.data
-    val duraklar = remember(v, d.tasks, d.blocks, d.gunluk, d.program, gun) {
+    val duraklar = remember(v, d.tasks, d.blocks, d.gunluk, d.program, d.calisma, d.settings.yolDk, Hava.veri, gun) {
         val y = listOf(Triple(0, 8 * 60, "yurtta kahvaltı"), Triple(1, 12 * 60, "okulda öğle yemeği"), Triple(2, 18 * 60, "yurtta akşam yemeği")).mapNotNull { (i, s, ad) ->
             OkulHesap.ana(OkulHesap.yemek(v, gun, i)).takeIf { it.isNotBlank() }?.let { Durak(s, s + 60, "${Fmt.time(s)}, $ad", it, 0) { Nav.go(Route.Yemek) } } }
         val ders = OkulHesap.dersler(v, gun).map { Durak(it.bas, it.bit, "${Fmt.time(it.bas)} – ${Fmt.time(it.bit)}", it.ders, 1) { Nav.tab(Route.Okul) } }
         val isler = dayItems(gun.toEpochDay(), d).map { x -> Durak(x.start, x.end, "${Fmt.time(x.start)}, ${if (x.task == null) "plan" else if (Aktar.ETKINLIK in x.task.tags) "etkinlik" else "görev"}", x.title, 2, x.task?.id, x.task != null && Aktar.ETKINLIK !in x.task.tags, x.task?.status == TaskStatus.DONE) { x.task?.let { Nav.go(Route.TaskDetail(it.id)) } ?: Nav.go(Route.Calendar) } }
         val plan = d.program.filter { it.gun == gun.dayOfWeek.value }.map { Durak(it.bas, it.bit, "${Fmt.time(it.bas)} – ${Fmt.time(it.bit)}" + if (it.calisma) ", çalışma" else "", it.ad, 2, null, it.calisma) { Nav.go(Route.Program) } }
+        val calisma = if (!d.calisma.acik) emptyList() else d.calisma.dilimler.filter { it.gun == gun.toEpochDay() }.map { x -> Durak(x.bas, x.bas + x.dk, "${Fmt.time(x.bas)}, ${x.konu}", "${v.kisa(x.ders)} çalış", 2, null, true, x.bitti, { dilimBasla(x) }) { Nav.go(Route.CalismaPlan) } }
+        val cikis = d.settings.yolDk?.let { y -> Yol.cikis(v, gun, y, Hava.veri) }?.let { (z, x) -> val b = z.hour * 60 + z.minute; listOf(Durak(b, x.bas, "${Fmt.time(b)}, ${if (Yol.islak(Hava.veri, gun)) "yağış var, erken çık" else "çıkış saati"}", "Okula çık", 2) { Nav.go(Route.HavaDurumu) }) }.orEmpty()
         val yazi = d.gunluk.firstOrNull { it.sil == null && it.day == gun.toEpochDay() }
-        (y + ders + isler + plan).sortedBy { it.bas } + Durak(22 * 60 + 30, 24 * 60, "22:30, günün sonu", if (yazi == null) "Günlüğünü yaz" else "Günlüğün yazıldı", 3, bitti = yazi != null) { Nav.go(Route.GunlukYaz(yazi?.id)) } }
+        (y + ders + isler + plan + calisma + cikis).sortedBy { it.bas } + Durak(22 * 60 + 30, 24 * 60, "22:30, günün sonu", if (yazi == null) "Günlüğünü yaz" else "Günlüğün yazıldı", 3, bitti = yazi != null) { Nav.go(Route.GunlukYaz(yazi?.id)) } }
     val ok = duraklar.indexOfFirst { dk < it.bit }; val faz = akis()
     Column(Modifier.fillMaxWidth()) { duraklar.forEachIndexed { i, x ->
         val durum = when { ok == -1 || i < ok -> -1; i == ok && dk >= x.bas -> 0; else -> 1 }; val f = if (i != ok) 0f else if (durum == 0) ((dk - x.bas).toFloat() / (x.bit - x.bas)).coerceIn(.12f, .88f) else .1f
@@ -80,7 +82,7 @@ fun GunYolu() {
                 Baslik(x.ad, Modifier.padding(vertical = 8.dp), 31, Tz.zemin); Cubuk((dk - x.bas).toFloat() / (x.bit - x.bas), Tz.kor, Tz.kremCizgi, 8)
             } else Row(Modifier.weight(1f).heightIn(min = 92.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Yazi(x.ust, 14, Tz.soluk); Yazi(x.ad, if (durum < 0) 18 else 20, if (durum < 0 || x.bitti) Tz.soluk else Tz.krem, durum >= 0, satir = 2) }
-                if (x.odak && !x.bitti) GenisDugme("Odak", Modifier.padding(start = 10.dp), Tz.gok, Tz.gece, 44) { Nav.tab(Route.Focus(x.gorev)) }
+                if (x.odak && !x.bitti) GenisDugme("Odak", Modifier.padding(start = 10.dp), Tz.gok, Tz.gece, 44) { x.calis?.invoke() ?: Nav.tab(Route.Focus(x.gorev)) }
             } } } }
 }
 
@@ -91,6 +93,7 @@ fun OkulScreen() {
     Sayfa("Okul", sag = { YuvarlakDugme(Icons.Rounded.Refresh, "Yenile", yazi = if (yuk) Tz.turuncu else Tz.krem) { if (!yuk) { yuk = true; scope.launch { val ok = withContext(Dispatchers.IO) { val a = Okul.yenile(ctx, true); val b = Hava.yenile(ctx, 0); Widgets.refreshAll(ctx); a || b }; yuk = false; Snack.show(if (ok) "Güncellendi" else "Bağlanılamadı, eldeki bilgiler duruyor") } } } }) {
         if (d != null) NotKarti(d.ad) { sec = true }
         if (sinav != null) Kart(Tz.turuncu, Modifier.padding(top = 12.dp).gir(1), yatay = 20, tikla = { Nav.go(Route.Finaller) }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Baslik("Final yolu", boy = 27, renk = Tz.zemin); Yazi("${v.kisa(sinav.ders)}, ${sinav.at.dayOfMonth} ${Fmt.month(sinav.at.monthValue)}", 16, Tz.zemin) }; Baslik(OkulHesap.gunKaldi(sinav.at, n).let { if (it == 0L) "bugün" else "$it gün" }, boy = 36, renk = Tz.zemin) } }
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Karo("Çalışma planı", Icons.Rounded.EventNote, Modifier.weight(1f)) { Nav.go(Route.CalismaPlan) }; Karo("Ortalama", Icons.Rounded.QueryStats, Modifier.weight(1f)) { Nav.go(Route.Ortalama) } }
         Baslik("Dersler", Modifier.padding(4.dp, 18.dp, 4.dp, 8.dp), 27)
         Kart(Tz.nav, yatay = 18, dikey = 6) { v.dersler.forEach { x -> DersSatiri(x, k, x.ad == d?.ad) { ad = x.ad } } }
         Baslik("Devamsızlık", Modifier.padding(4.dp, 18.dp, 4.dp, 4.dp), 27); Devamsizlik()

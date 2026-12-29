@@ -1,8 +1,10 @@
-Bağıl sistem, yemek widget'ı ve hava widget'ı
+Final çalışma planı, ortalama, borç defteri
 
-- Okul sayfası bağıl değerlendirmeye göre hesaplıyor: çana girmek ve çana bakmadan geçmek için finalden kaç gerektiği ayrı ayrı yazıyor
-- Sınıf ortalaması ve standart sapma girilebiliyor, T puanın çıkıyor
-- Bütün dersler tek listede: vize, final ve gereken not
-- Yeni widget: Yemek menüsü. Saate göre sıradaki öğünü ve ondan sonrakini gösteriyor
-- Yeni widget: Hava durumu. Şu an, dışarı çıkarken ne gerektiği ve sonraki dört gün
-- İstersen "Bağıl sistem" düğmesinden mutlak sisteme dönebilirsin
+- Çalışma planı: boş saatlerine 50 dakikalık çalışmalar yerleşir. Notu zayıf ve sınavı yakın ders öne geçer, kaçırdığın gün kalan günlere yayılır
+- Ortalama: notları kaydır, dönem ve genel ortalamanı gör; hedefin için gereken harfi söyler
+- Yoklama: ders bitince "Girdin mi?" diye sorar, devamsızlığı kendisi işler
+- Çıkış saati: ilk derse ne zaman çıkacağını söyler, yağışta 10 dakika erken
+- Boş saat: ders arasına sığan bir iş önerir
+- Borç defteri: Bütçe sayfasında; ödeme günü hatırlatır
+- Sesle ekleme: hızlı ayarlar kutucuğu ve kısayol; tek seferde birden çok kayıt
+- Odak ekranında telefonu ters koyunca başlar, kaldırınca duraklar

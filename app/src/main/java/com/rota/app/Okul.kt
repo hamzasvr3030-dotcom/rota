@@ -73,6 +73,8 @@ data class OkulKayit(
     val baraj: Int = 60,
     /** 1: Dicle Üniversitesi yönetmeliğine geçildi (geçme 60, final barajı 60) */
     val kural: Int = 0,
+    /** "gün~başlangıç" → derse girdi mi */
+    val yoklama: Map<String, Boolean> = emptyMap(),
     /** bağıl değerlendirme (çan) açık mı; kapalıyken yukarıdaki geçme notu ve baraj geçerlidir */
     val bagil: Boolean = true,
     /** C2 (CC) için gereken T puanı; elle girilirse listedekinin yerine geçer */

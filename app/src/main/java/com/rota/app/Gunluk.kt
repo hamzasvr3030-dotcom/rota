@@ -206,8 +206,8 @@ object Takvim {
 
 /** Ders, sınav ve pazar özeti uyarılarının zamanları. */
 object Uyari {
-    fun dersler(v: OkulVeri, n: LocalDateTime, once: Long = 15): Pair<LocalDateTime, DersAn>? =
-        (0L..14L).asSequence().flatMap { OkulHesap.dersler(v, n.toLocalDate().plusDays(it)).asSequence() }.map { it.basla.minusMinutes(once) to it }.firstOrNull { it.first > n }
+    fun dersler(v: OkulVeri, n: LocalDateTime, once: Long = 15, atla: Boolean = false): Pair<LocalDateTime, DersAn>? =
+        (0L..14L).asSequence().flatMap { OkulHesap.dersler(v, n.toLocalDate().plusDays(it)).sortedBy { x -> x.bas }.drop(if (atla) 1 else 0).asSequence() }.map { it.basla.minusMinutes(once) to it }.firstOrNull { it.first > n }
     fun sinavlar(v: OkulVeri, n: LocalDateTime, gecti: List<String>): List<Pair<LocalDateTime, SinavAn>> =
         OkulHesap.sinavlar(v, n, gecti).flatMap { s -> listOf(7L, 1L).map { s.at.toLocalDate().minusDays(it).atTime(19, 0) to s } }.filter { it.first > n }.sortedBy { it.first }.take(6)
     fun pazar(n: LocalDateTime): LocalDateTime { var g = n.toLocalDate(); while (g.dayOfWeek != DayOfWeek.SUNDAY || g.atTime(20, 0) <= n) g = g.plusDays(1); return g.atTime(20, 0) }

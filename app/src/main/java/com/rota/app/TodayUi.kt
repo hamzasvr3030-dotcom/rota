@@ -56,11 +56,13 @@ fun TodayScreen() {
     val saatli = dayItems(t, d).mapNotNull { it.task?.id }.toSet()
     val isler = Planner.suggest(Tasks.inView(TaskView.TODAY, d.tasks).filter { it.status == TaskStatus.OPEN && it.id !in saatli }, t, d.dayPlans.firstOrNull { it.day == t }?.energy ?: 2)
     val al = d.habits.filter { !it.archived }
+    LaunchedEffect(t) { CalismaPlani.kontrol() }
     LazyColumn(Modifier.fillMaxSize().arazi(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Row(Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 8.dp)) {
             Column(Modifier.weight(1f)) { Baslik(Fmt.dow(g)); val b = h?.gun(g)
                 Yazi("${g.dayOfMonth} ${Fmt.month(g.monthValue)}" + (h?.let { ", ${it.simdi}°, " + when { it.kod in 71..77 -> "kar var"; (b?.yagis ?: 0) >= 60 -> "yağmur bekleniyor"; (b?.yagis ?: 0) >= 30 -> "yağmur olabilir"; else -> Hava.ad(it.kod).lowercase(TR) } } ?: ""), 16, Tz.soluk, modifier = Modifier.clickable { Nav.go(Route.HavaDurumu) }.padding(vertical = 4.dp)) }
             YuvarlakDugme(Icons.Rounded.Search, "Her yerde ara") { Nav.go(Route.Search()) } } }
+        item { AnlikKartlar(n) }
         item { Box(Modifier.padding(end = 24.dp)) { GunYolu() } }
         if (isler.isNotEmpty()) item { Baslik("Saati olmayanlar", Modifier.padding(24.dp, 16.dp, 24.dp, 6.dp), 27) }
         items(isler, key = { "t" + it.id }) { x -> val gec = x.date != null && x.date < t

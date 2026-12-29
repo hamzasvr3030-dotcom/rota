@@ -87,7 +87,7 @@ sealed interface Route {
     data object Okul : Route
     // 3.0
     data object Gunluk : Route; data class GunlukYaz(val id: String? = null, val ses: Boolean = false) : Route
-    data class Ekle(val tur: String? = null) : Route; data class Secim(val tur: String, val ilk: String = "") : Route
+    data class Ekle(val tur: String? = null, val ses: Boolean = false) : Route; data object CalismaPlan : Route; data object Ortalama : Route; data object Borclar : Route; data class Secim(val tur: String, val ilk: String = "") : Route
     data object Finaller : Route; data object Yemek : Route; data object HavaDurumu : Route; data object Butce : Route; data object Aliskanlik : Route; data object Pazar : Route
     data object SettingsAll : Route; data object KopruKur : Route; data object Aktar : Route; data object EkranSuresi : Route; data object Program : Route
 }
@@ -182,6 +182,11 @@ class MainActivity : FragmentActivity() {
             "quick" -> { Nav.tab(Route.Home); Nav.go(Route.Ekle()) }
             "review" -> Nav.go(Route.WeekReview)
             "okul" -> Nav.tab(Route.Okul)
+            "home" -> Nav.tab(Route.Home)
+            "plan" -> { Nav.tab(Route.Okul); Nav.go(Route.CalismaPlan) }
+            "calis" -> { Nav.tab(Route.Okul); Nav.go(Route.CalismaPlan); Store.data.calisma.dilimler.firstOrNull { x -> x.id == i.getStringExtra("id") }?.let(::dilimBasla) }
+            "borc" -> { Nav.tab(Route.Home); Nav.go(Route.Butce); Nav.go(Route.Borclar) }
+            "sesle" -> { Acildi.bitti = true; Nav.tab(Route.Home); Nav.go(Route.Ekle(ses = true)) }
             "yemek" -> { Nav.tab(Route.Okul); Nav.go(Route.Yemek) }
             "hava" -> { Nav.tab(Route.Okul); Nav.go(Route.HavaDurumu) }
         }
@@ -303,7 +308,7 @@ private fun Feature(icon: ImageVector, c: Color, t: String, s: String) {
 }
 
 /** Alt çubuğun göründüğü ekranlar; yazma, ekleme, seçme ve ayrıntılar tam ekrandır. */
-private fun cubuklu(r: Route) = when (r) { Route.Home, Route.Okul, Route.Gunluk, is Route.Focus, Route.Tasks, Route.Library, Route.Watch, Route.Profile, Route.MonthCal, Route.Finaller, Route.Yemek, Route.HavaDurumu, Route.Butce, Route.Aliskanlik, Route.Pazar, is Route.Search, Route.Settings, Route.Calendar, Route.EkranSuresi, Route.Program, Route.Aktar -> true; else -> false }
+private fun cubuklu(r: Route) = when (r) { Route.Home, Route.Okul, Route.Gunluk, is Route.Focus, Route.Tasks, Route.Library, Route.Watch, Route.Profile, Route.MonthCal, Route.Finaller, Route.Yemek, Route.HavaDurumu, Route.Butce, Route.CalismaPlan, Route.Ortalama, Route.Borclar, Route.Aliskanlik, Route.Pazar, is Route.Search, Route.Settings, Route.Calendar, Route.EkranSuresi, Route.Program, Route.Aktar -> true; else -> false }
 
 @Composable
 fun AppShell() {
@@ -380,7 +385,10 @@ fun Screen(r: Route) {
         Route.Okul -> OkulScreen()
         Route.Gunluk -> GunlukEkrani()
         is Route.GunlukYaz -> GunlukYazEkrani(r.id, r.ses)
-        is Route.Ekle -> EkleEkrani(r.tur)
+        is Route.Ekle -> EkleEkrani(r.tur, r.ses)
+        Route.CalismaPlan -> CalismaEkrani()
+        Route.Ortalama -> OrtalamaEkrani()
+        Route.Borclar -> BorcEkrani()
         is Route.Secim -> SecimEkrani(r.tur, r.ilk)
         Route.Finaller -> FinalEkrani()
         Route.Yemek -> YemekEkrani()

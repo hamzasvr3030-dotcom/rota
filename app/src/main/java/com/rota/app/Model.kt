@@ -319,6 +319,12 @@ data class AppSettings(
     /** eski uygulama → verisinin taşındığı gün */
     val aktarilan: Map<String, Long> = emptyMap(),
     val reviewDay: Int = 7,
+    // 3.4
+    val yoklama: Boolean = true,
+    /** okula yol süresi (dk); null = çıkış uyarısı kapalı */
+    val yolDk: Int? = 20,
+    val bosSaat: Boolean = true,
+    val tersCevir: Boolean = true,
 )
 
 /** Sabah ritüeli: enerji ve günün 3 önemli işi. */
@@ -373,6 +379,10 @@ data class RotaData(
     val gunluk: List<Gunluk> = emptyList(),
     val butce: Butce = Butce(),
     val program: List<Blok> = emptyList(),
+    // 3.4
+    val calisma: Calisma = Calisma(),
+    val ort: OrtKayit = OrtKayit(),
+    val borc: List<Borc> = emptyList(),
 )
 
 @Serializable
