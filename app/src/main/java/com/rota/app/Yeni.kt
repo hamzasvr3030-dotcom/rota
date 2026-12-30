@@ -21,7 +21,7 @@ object YoklamaBildirim {
         if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         val a = Yoklama.anahtar(x); fun p(g: Boolean) = PendingIntent.getBroadcast(ctx, kod(a) + if (g) 1 else 2, Intent(ctx, YoklamaAlici::class.java).setAction(if (g) "GIRDI" else "GIRMEDI").putExtra("id", a), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val ac = PendingIntent.getActivity(ctx, kod(a), Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE)
-        val n = NotificationCompat.Builder(ctx, Reminders.CH_HABIT).setSmallIcon(R.drawable.ic_notif).setColor(0xFFD69A83.toInt()).setContentTitle("${Okul.veri.kisa(x.ders)} dersine girdin mi?").setContentText("Devamsızlığını ben işlerim").setContentIntent(ac).setAutoCancel(true)
+        val n = NotificationCompat.Builder(ctx, Reminders.CH_HABIT).setSmallIcon(R.drawable.ic_notif).setColor(0xFF2A3034.toInt()).setContentTitle("${Okul.veri.kisa(x.ders)} dersine girdin mi?").setContentText("Devamsızlığını ben işlerim").setContentIntent(ac).setAutoCancel(true)
             .addAction(0, "Girdim", p(true)).addAction(0, "Girmedim", p(false)).build()
         runCatching { NotificationManagerCompat.from(ctx).notify(kod(a), n) }
     }

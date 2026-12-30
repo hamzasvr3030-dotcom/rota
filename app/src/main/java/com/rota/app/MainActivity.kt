@@ -128,7 +128,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         Store.init(this)
         locked = Store.s.lock
         EcoTheme.load(this)
@@ -259,7 +259,7 @@ fun Onboarding() {
     var theme by remember { mutableStateOf(ThemeMode.NIGHT) }
     val ctx = LocalContext.current
     val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF16191B), LocalPal.current.bg))).systemBarsPadding().padding(24.dp).verticalScroll(rememberScrollState()),
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFD9DDDE), LocalPal.current.bg))).systemBarsPadding().padding(24.dp).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(24.dp))
         Image(painterResource(R_drawable.ic_launcher_fg), null, Modifier.size(150.dp))

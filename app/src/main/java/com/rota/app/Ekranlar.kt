@@ -69,7 +69,7 @@ fun GunlukEkrani() {
                     YuvarlakDugme(if (Store.s.gunlukKilit) Icons.Rounded.Lock else Icons.Rounded.LockOpen, "Günlüğü kilitle") { if (Store.s.gunlukKilit) Kilit.acik = false else Kilit.ac(ctx) { Store.settings { it.copy(gunlukKilit = true) }; Kilit.acik = false } } }
                 Yazi(if (dolu) "Bu hafta" else "Yazdıkça haftanın ruh hâli burada görünür", 16, Tz.soluk, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
                 Row(Modifier.fillMaxWidth().padding(24.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) { (0..6).forEach { i -> val p = v[i]; val b = bas + i == t
-                    Column(Modifier.weight(1f).semantics(true) { contentDescription = "${Fmt.dow(LocalDate.ofEpochDay(bas + i))}: ${p?.let { "5 üzerinden ${it.toInt()}" } ?: "kayıt yok"}" }, horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.width(26.dp).height(if (p == null) 4.dp else (18 * p).dp).clip(RoundedCornerShape(7.dp)).background(if (p == null) Tz.cizgi else if (i == zirve) Tz.turuncu else Color(0xFF4A5055))); Yazi(Fmt.dow(LocalDate.ofEpochDay(bas + i), true), 14, if (b) Tz.krem else Tz.soluk, b, Modifier.padding(top = 8.dp), 1) } } }
+                    Column(Modifier.weight(1f).semantics(true) { contentDescription = "${Fmt.dow(LocalDate.ofEpochDay(bas + i))}: ${p?.let { "5 üzerinden ${it.toInt()}" } ?: "kayıt yok"}" }, horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.width(26.dp).height(if (p == null) 4.dp else (18 * p).dp).clip(RoundedCornerShape(7.dp)).background(if (p == null) Tz.cizgi else if (i == zirve) Tz.turuncu else Color(0xFF98A2A7))); Yazi(Fmt.dow(LocalDate.ofEpochDay(bas + i), true), 14, if (b) Tz.krem else Tz.soluk, b, Modifier.padding(top = 8.dp), 1) } } }
             }
         }
         item {
@@ -78,8 +78,8 @@ fun GunlukEkrani() {
                 Yazi(bugun?.body?.take(140)?.ifBlank { null } ?: "Yaz ya da mikrofona basıp anlat.", 18, Tz.kremYazi, satir = 3)
                 if (cipler.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { cipler.forEach { Etiket(it) } }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { GenisDugme(if (bugun == null) "Yazmaya başla" else "Devam et", Modifier.weight(1f), Tz.turuncu, Tz.zemin) { yaz(false) }; YuvarlakDugme(Icons.Rounded.Mic, "Sesle anlat", Tz.turuncu, Tz.zemin, 56) { yaz(true) } }
-                if (gecen != null) Column(Modifier.fillMaxWidth().clickable { Nav.go(Route.GunlukYaz(gecen.id)) }) { HorizontalDivider(color = Tz.cizgi); Yazi("Geçen yıl bugün", 15, Tz.kiremit, true, Modifier.padding(top = 14.dp)); Yazi(gecen.body.ifBlank { gecen.title }, 17, Tz.krem, satir = 2) }
-                if (hepsi.isNotEmpty()) { HorizontalDivider(color = Tz.cizgi); Yazi("Yazdıkların, ${hepsi.size}", 15, Tz.kiremit, true) }
+                if (gecen != null) Column(Modifier.fillMaxWidth().clickable { Nav.go(Route.GunlukYaz(gecen.id)) }) { Yazi("Geçen yıl bugün", 15, Tz.soluk, true); Yazi(gecen.body.ifBlank { gecen.title }, 17, Tz.krem, satir = 2) }
+                if (hepsi.isNotEmpty()) { Yazi("Yazdıkların, ${hepsi.size}", 15, Tz.kiremit, true) }
             }
         }
         items(hepsi, key = { it.id }) { g -> val p = Ruh.puan(g.mood)
@@ -149,21 +149,21 @@ fun OdakEkrani(gorev: String?) {
     val kalan = when { sur -> (FocusState.endAt - t).coerceAtLeast(0); dur -> FocusState.paused; else -> (if (cal) FocusState.planned else s.pomodoroBreak) * 60_000L }
     val is_ = FocusState.taskId?.let { Store.task(it) }; var sec by remember { mutableStateOf(false) }; var ses by remember { mutableStateOf(false) }
     val sureDk = if (cal) FocusState.planned else s.pomodoroBreak; val gecenDk = if (sur || dur) (sureDk - kalan / 60_000f).coerceIn(0f, sureDk.toFloat()) else 0f
-    Column(Modifier.fillMaxSize().background(Tz.zemin).statusBarsPadding().padding(24.dp, 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().background(Tz.zemin).verticalScroll(rememberScrollState()).statusBarsPadding().padding(16.dp, 12.dp)) {
+        Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(enabled = !sur && !dur) { sec = true }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Yazi(if (!cal) "Mola" else is_?.title ?: if (sur || dur) "Odak" else "Neye odaklanacaksın?", 17, kalin = true, satir = 1, modifier = Modifier.weight(1f, false)); if (!sur && !dur && cal) Icon(Icons.Rounded.ExpandMore, null, tint = Tz.soluk) }
             YuvarlakDugme(Icons.Rounded.VolumeUp, Ambient.kinds.firstOrNull { it.first == Ambient.playing }?.second ?: "Ortam sesi", yazi = if (Ambient.playing != null) Tz.turuncu else Tz.krem) { ses = true } }
-        Column(Modifier.weight(1f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
+        Panel(Modifier.padding(top = 12.dp, bottom = 10.dp)) {
             SayacYazi(kalan)
-            Yazi(when { !cal -> "${s.pomodoroBreak} dakikalık mola"; dur -> "Durdu, kaldığın yer bekliyor"; sur -> "${FocusState.planned} dakikadan kalan"; else -> if (Store.s.tersCevir) "Başlat ya da telefonu ters koy" else "Süreyi seç, başlat" }, 17, Tz.soluk, hiza = TextAlign.Center)
-            DakikaCizgisi(sureDk, gecenDk, Modifier.padding(top = 34.dp), if (dur) Tz.yosun else Tz.turuncu) }
+            Yazi(when { !cal -> "${s.pomodoroBreak} dakikalık mola"; dur -> "Durdu, kaldığın yer bekliyor"; sur -> "${FocusState.planned} dakikadan kalan"; else -> if (Store.s.tersCevir) "Başlat ya da telefonu ters koy" else "Süreyi seç, başlat" }, 16, Tz.panelSoluk)
+            DakikaKare(sureDk, gecenDk, Modifier.padding(top = 22.dp), dur) }
         val b = Store.data.focus.filter { it.kind == "focus" && Fmt.dayOf(it.start) == today() }.sumOf { it.minutes - it.phone }
         if ((sur || dur) && cal) { val gm = (Odak.gecen(t) / 60_000).toInt(); val dis = (Odak.sayac.ms / 60_000).toInt().coerceAtMost(gm)
-            CizgiSatir("Gerçek çalışma", "${gm - dis} dk"); CizgiSatir("Telefona bakma", "$dis dk", vurgu = dis > 0); CizgiSatir("Bugün toplam", Fmt.dur(b)) }
-        else if (cal) { Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(25, 45, 60, 75, 90).forEach { m -> val x = FocusState.planned == m; Box(Modifier.weight(1f).height(50.dp).clip(CircleShape).background(if (x) Tz.krem else Tz.kart).clickable(role = Role.RadioButton) { FocusState.planned = m }.semantics { selected = x }, contentAlignment = Alignment.Center) { Yazi("$m", 17, if (x) Tz.zemin else Tz.krem, true) } } }
-            CizgiSatir("Bugün toplam", Fmt.dur(b)) }
-        else CizgiSatir("Kalk, su iç, pencereden bak", "")
+            Liste { CizgiSatir("Gerçek çalışma", "${gm - dis} dk"); CizgiSatir("Telefona bakma", "$dis dk", vurgu = dis > 0); CizgiSatir("Bugün toplam", Fmt.dur(b)) } }
+        else if (cal) { Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(25, 45, 60, 75, 90).forEach { m -> val x = FocusState.planned == m; Box(Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(18.dp)).background(if (x) Tz.panel else Tz.kart).clickable(role = Role.RadioButton) { FocusState.planned = m }.semantics { selected = x }, contentAlignment = Alignment.Center) { Yazi("$m", 17, if (x) Tz.zemin else Tz.krem, true) } } }
+            Liste { CizgiSatir("Bugün toplam", Fmt.dur(b)) } }
+        else Liste { CizgiSatir("Kalk, su iç, pencereden bak", "") }
         Row(Modifier.padding(top = 14.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             when { sur && cal -> { GenisDugme("Mola ver", Modifier.weight(1f)) { Odak.duraklat(ctx) }; GenisDugme("Bitir", Modifier.weight(1f), Tz.kart, Tz.krem) { Odak.bitir(ctx) } }
                 dur -> { GenisDugme("Devam et", Modifier.weight(1f)) { Odak.basla(ctx) }; GenisDugme("Bitir", Modifier.weight(1f), Tz.kart, Tz.krem) { Odak.bitir(ctx) } }
@@ -318,7 +318,7 @@ fun ButceEkrani() {
             Yazi(when { b.aylik == 0 -> "Bu ay için ayırdığın parayı yazmak için dokun"; o.kalan <= 0 -> "Bu ayın parası bitti"; else -> "Günde en fazla ${ButceHesap.tl(o.gunluk)} harcarsan ay sonunu rahat getirirsin" }, 17, Tz.krem) }
         val (al, ver) = BorcHesap.toplam(Store.data.borc); Kart(Tz.kart, Modifier.padding(top = 12.dp), tikla = { Nav.go(Route.Borclar) }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Yazi("Borçlar", 18, kalin = true); Yazi(if (al + ver == 0.0) "Kime verdin, kimden aldın" else "Alacağın ${ButceHesap.tl(al)}, borcun ${ButceHesap.tl(ver)}", 15, Tz.soluk) }; Icon(Icons.Rounded.ChevronRight, null, tint = Tz.soluk) } }
         Spacer(Modifier.height(20.dp)); val enb = o.dagilim.maxOfOrNull { it.second } ?: 1.0
-        o.dagilim.forEachIndexed { i, (k, x) -> Column(Modifier.padding(4.dp, 7.dp)) { Row { Yazi(k, 18, kalin = true, modifier = Modifier.weight(1f)); Yazi(ButceHesap.tl(x), 17) }; Spacer(Modifier.height(6.dp)); Cubuk((x / enb).toFloat(), if (i == 0) Tz.turuncu else Color(0xFF5A6167), boy = 5) } }
+        o.dagilim.forEachIndexed { i, (k, x) -> Column(Modifier.padding(4.dp, 7.dp)) { Row { Yazi(k, 18, kalin = true, modifier = Modifier.weight(1f)); Yazi(ButceHesap.tl(x), 17) }; Spacer(Modifier.height(6.dp)); Cubuk((x / enb).toFloat(), if (i == 0) Tz.turuncu else Color(0xFF98A2A7), boy = 5) } }
         val son = b.kalem.filter { it.sil == null }.sortedByDescending { it.at }.take(30)
         if (son.isNotEmpty()) { Baslik("Son harcamalar", Modifier.padding(4.dp, 14.dp, 4.dp, 4.dp), 27)
             son.forEach { h -> Row(Modifier.fillMaxWidth().combinedClickable(onLongClickLabel = "Seç", onLongClick = { Nav.go(Route.Secim("harcama", h.id)) }) { Nav.go(Route.Secim("harcama", h.id)) }.padding(4.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Yazi(h.not.ifBlank { h.kat }, 17, kalin = true, satir = 1); Yazi("${h.kat}, ${Fmt.day(h.day)}", 14, Tz.soluk) }; Yazi(ButceHesap.tl(h.tutar), 17) } } }
@@ -363,7 +363,7 @@ fun PazarEkrani() {
         Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Baslik("Haftanın özeti"); Yazi("${if (a.month == b.month) "${a.dayOfMonth}" else gunAy(a)} – ${gunAy(b)}", 17, Tz.soluk) }
             YuvarlakDugme(Icons.Rounded.ChevronLeft, "Önceki hafta", boy = 44) { bas -= 7 }; Spacer(Modifier.width(8.dp)); if (bas < bu) YuvarlakDugme(Icons.Rounded.ChevronRight, "Sonraki hafta", boy = 44) { bas += 7 } }
         Row(Modifier.fillMaxWidth().padding(24.dp, 24.dp, 24.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) { y.forEachIndexed { i, x -> val ust = i == o.zirve
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.fillMaxWidth().height((4 + 116 * x / m * c.value).dp).clip(RoundedCornerShape(8.dp)).background(if (ust) Tz.turuncu else if (x > 0) Color(0xFF4A5055) else Tz.cizgi)); Yazi(Fmt.dow(a.plusDays(i.toLong()), true), 14, if (ust) Tz.krem else Tz.soluk, ust, Modifier.padding(top = 8.dp), 1) } } }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.fillMaxWidth().height((4 + 116 * x / m * c.value).dp).clip(RoundedCornerShape(8.dp)).background(if (ust) Tz.turuncu else if (x > 0) Color(0xFF98A2A7) else Tz.cizgi)); Yazi(Fmt.dow(a.plusDays(i.toLong()), true), 14, if (ust) Tz.krem else Tz.soluk, ust, Modifier.padding(top = 8.dp), 1) } } }
         Column(Modifier.padding(20.dp, 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val od = o.odakDk + o.disDk
             listOf(listOf(Dort(Fmt.dur(o.dersDk), "ders", 1f, Tz.gok), Dort(Fmt.dur(o.odakDk), "gerçek odak", if (od == 0) 0f else o.odakDk.toFloat() / od, Tz.turuncu)), listOf(Dort("${o.bitti} / ${o.toplam}", "görev", if (o.toplam == 0) 0f else o.bitti.toFloat() / o.toplam, Tz.yesil), Dort(ButceHesap.tl(o.harcama), "harcama", if (Store.data.butce.aylik > 0) (o.harcama * 4.3 / Store.data.butce.aylik).toFloat() else 0f, Tz.sari)))

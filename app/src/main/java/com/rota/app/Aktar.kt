@@ -239,7 +239,7 @@ fun EkranEkrani() {
         val enb = h.values.maxOf { it.ms }.coerceAtLeast(1)
         Row(Modifier.padding(vertical = 18.dp).height(150.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) { h.forEach { (g, x) -> Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).combinedClickable { sec = g }, horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().height((110f * x.ms / enb).coerceAtLeast(6f).dp).clip(RoundedCornerShape(10.dp)).background(if (g == sec) Tz.turuncu else Tz.cizgi)); Yazi(Fmt.dow(g, true), 15, if (g == sec) Tz.krem else Tz.soluk, true, Modifier.padding(top = 6.dp), 1, TextAlign.Center) } } }
-        e.uygulama.take(12).forEachIndexed { i, (p, m) -> Column(Modifier.padding(4.dp, 7.dp)) { Row { Yazi(remember(p) { Ekran.ad(ctx, p) }, 18, kalin = true, modifier = Modifier.weight(1f), satir = 1); Yazi(Fmt.dur((m / 60_000).toInt()), 17) }; Spacer(Modifier.height(6.dp)); Cubuk(m.toFloat() / e.uygulama[0].second, if (i == 0) Tz.turuncu else Color(0xFF5A6167), boy = 5) } }
+        e.uygulama.take(12).forEachIndexed { i, (p, m) -> Column(Modifier.padding(4.dp, 7.dp)) { Row { Yazi(remember(p) { Ekran.ad(ctx, p) }, 18, kalin = true, modifier = Modifier.weight(1f), satir = 1); Yazi(Fmt.dur((m / 60_000).toInt()), 17) }; Spacer(Modifier.height(6.dp)); Cubuk(m.toFloat() / e.uygulama[0].second, if (i == 0) Tz.turuncu else Color(0xFF98A2A7), boy = 5) } }
         if (e.uygulama.isEmpty()) Yazi("Bu gün için kayıt yok", 17, Tz.soluk)
     }
 }

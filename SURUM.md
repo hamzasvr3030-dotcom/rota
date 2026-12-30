@@ -1,4 +1,5 @@
-- Yeni koyu tasarım: sakin zemin, tek soluk renk, büyük ve okunaklı bilgi
-- Odak ekranında yol yerine sayaç: her çizgi bir dakika
-- Bugün, Finaller, Yemek ve Hava sade listeler oldu
-- Bütün widget'lar aynı koyu görünümde
+Yeni gri tasarım
+
+- Koyu zemin gitti: açık gri zemin, açık karolar, tek koyu panel
+- Odak sayacında her kare bir dakika, geçen dakikalar doluyor
+- Alt menü ve widget'lar da gri

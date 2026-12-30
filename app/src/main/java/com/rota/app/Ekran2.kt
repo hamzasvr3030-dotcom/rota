@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-private val renkler = listOf(Tz.turuncu, Tz.gok, Tz.yesil, Tz.sari, Color(0xFFCBA0B4), Color(0xFFBBA9CF))
+private val renkler = listOf(Tz.turuncu, Tz.gok, Tz.yesil, Tz.sari, Color(0xFF86496A), Color(0xFF6A557F))
 fun dersRengi(ad: String): Color = renkler[Okul.veri.dersler.indexOfFirst { it.ad == ad }.coerceAtLeast(0) % renkler.size]
 private fun ond(d: Double) = String.format(TR, "%.2f", d)
 

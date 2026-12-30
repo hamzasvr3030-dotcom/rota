@@ -32,13 +32,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.delay
 
-/** Gece tasarımı: kömür zemin, tek soluk vurgu. Vurgu yalnız düğmede ve önemli bilgide kullanılır. */
+/** Taş tasarımı: gri zemin, açık karolar, koyu panel. Renk yalnız anlam taşıdığında kullanılır. */
 object Tz {
-    val zemin = Color(0xFF121416); val nav = Color(0xFF16191B); val kart = Color(0xFF1D2023); val cizgi = Color(0xFF2C3034)
-    val krem = Color(0xFFE6E8E9); val soluk = Color(0xFF9BA1A5); val yosun = Color(0xFF868C91); val kremKoyu = cizgi; val kremCizgi = Color(0xFF34393D); val kremYazi = soluk
-    val turuncu = Color(0xFFD69A83); val turuncuAcik = Color(0xFFDFAA96); val kor = turuncu; val kiremit = turuncu; val gok = Color(0xFFA9BAC4); val yesil = Color(0xFF94BFAB)
-    val orman = yesil; val sari = Color(0xFFCDB07A); val kirmizi = Color(0xFFE08A80); val tepe1 = Color(0xFF7F95A1); val gece = zemin
-    val aliskanlik = listOf(turuncu, gok, yesil, sari, Color(0xFFCBA0B4), Color(0xFFBBA9CF))
+    val zemin = Color(0xFFD9DDDE); val nav = Color(0xFFEFF1F1); val kart = Color(0xFFEFF1F1); val cizgi = Color(0xFFCFD6D8)
+    val krem = Color(0xFF1E2326); val soluk = Color(0xFF50585C); val yosun = Color(0xFF5D666B); val kremKoyu = cizgi; val kremCizgi = Color(0xFFC3CBCE); val kremYazi = soluk
+    val turuncu = Color(0xFF2A3034); val turuncuAcik = Color(0xFF2A3034); val kor = turuncu; val kiremit = turuncu; val gok = Color(0xFF4A5C68); val yesil = Color(0xFF3B6B58)
+    val orman = yesil; val sari = Color(0xFF76571D); val kirmizi = Color(0xFFA3392C); val tepe1 = Color(0xFF4A5C68); val gece = zemin
+    val panel = Color(0xFF2A3034); val panelYazi = Color(0xFFF1F3F3); val panelSoluk = Color(0xFFB4BCC0)
+    val aliskanlik = listOf(turuncu, gok, yesil, sari, Color(0xFF86496A), Color(0xFF6A557F))
 }
 
 private val yolBellek = HashMap<String, Path>()
@@ -77,23 +78,23 @@ fun Modifier.arazi() = background(Tz.zemin)
 
 @Composable
 fun Baslik(t: String, modifier: Modifier = Modifier, boy: Int = 46, renk: Color = Tz.krem) =
-    Text(t, modifier.semantics { heading() }, color = renk, fontFamily = Inter, fontWeight = if (boy >= 56) FontWeight.Light else FontWeight.SemiBold, fontSize = (boy * .8f).sp, lineHeight = (boy * .98f).sp, letterSpacing = if (boy >= 56) (-.04).em else (-.02).em)
+    Text(t, modifier.semantics { heading() }, color = renk, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = (boy * if (boy >= 56) .7f else .74f).sp, lineHeight = (boy * .92f).sp, letterSpacing = if (boy >= 56) (-.04).em else (-.02).em)
 
 @Composable
 fun Yazi(t: String, boy: Int = 17, renk: Color = Tz.krem, kalin: Boolean = false, modifier: Modifier = Modifier, satir: Int = Int.MAX_VALUE, hiza: TextAlign? = null) =
     Text(t, modifier, color = renk, fontSize = boy.sp, lineHeight = (boy * 1.35f).sp, fontWeight = if (kalin) FontWeight.SemiBold else FontWeight.Normal, maxLines = satir, overflow = TextOverflow.Ellipsis, textAlign = hiza)
 
 @Composable
-fun Kart(renk: Color = Tz.kart, modifier: Modifier = Modifier, kose: Int = 18, yatay: Int = 18, dikey: Int = 14, tikla: (() -> Unit)? = null, ic: @Composable ColumnScope.() -> Unit) =
+fun Kart(renk: Color = Tz.kart, modifier: Modifier = Modifier, kose: Int = 22, yatay: Int = 18, dikey: Int = 14, tikla: (() -> Unit)? = null, ic: @Composable ColumnScope.() -> Unit) =
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(kose.dp)).background(renk).then(if (tikla != null) Modifier.clickable(onClick = tikla) else Modifier).padding(yatay.dp, dikey.dp), content = ic)
 
 @Composable
 fun YuvarlakDugme(ikon: ImageVector, ad: String, renk: Color = Tz.kart, yazi: Color = Tz.krem, boy: Int = 48, tikla: () -> Unit) =
-    Box(Modifier.size(boy.dp).clip(CircleShape).background(renk).clickable(role = Role.Button, onClickLabel = ad, onClick = tikla), contentAlignment = Alignment.Center) { Icon(ikon, ad, Modifier.size((boy * .46f).dp), tint = yazi) }
+    Box(Modifier.size(boy.dp).clip(RoundedCornerShape((boy / 3).dp)).background(renk).clickable(role = Role.Button, onClickLabel = ad, onClick = tikla), contentAlignment = Alignment.Center) { Icon(ikon, ad, Modifier.size((boy * .46f).dp), tint = yazi) }
 
 @Composable
 fun GenisDugme(t: String, modifier: Modifier = Modifier, renk: Color = Tz.turuncu, yazi: Color = Tz.zemin, boy: Int = 56, acik: Boolean = true, tikla: () -> Unit) =
-    Box(modifier.heightIn(min = boy.dp).clip(RoundedCornerShape((boy / 2).dp)).background(if (acik) renk else renk.copy(alpha = .35f)).clickable(enabled = acik, role = Role.Button, onClick = tikla).padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.heightIn(min = boy.dp).clip(RoundedCornerShape(if (boy >= 50) 20.dp else 16.dp)).background(if (acik) renk else renk.copy(alpha = .35f)).clickable(enabled = acik, role = Role.Button, onClick = tikla).padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
         Yazi(t, if (boy >= 50) 18 else 16, yazi, true, satir = 1) }
 
 @Composable
@@ -109,10 +110,10 @@ fun Cubuk(oran: Float, renk: Color, zemin: Color = Tz.cizgi, boy: Int = 10) {
 @Composable
 fun AnahtarKart(ad: String, alt: String, acik: Boolean, modifier: Modifier = Modifier, degis: (Boolean) -> Unit) {
     val x by animateDpAsState(if (acik) 24.dp else 0.dp, if (Store.s.reduceMotion) snap() else tween(200), label = "a")
-    Row(modifier.fillMaxWidth().heightIn(min = 72.dp).clip(RoundedCornerShape(20.dp)).background(Tz.kart).toggleable(acik, role = Role.Switch, onValueChange = degis).padding(18.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().heightIn(min = 72.dp).clip(RoundedCornerShape(22.dp)).background(Tz.kart).toggleable(acik, role = Role.Switch, onValueChange = degis).padding(18.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Yazi(ad, 18, kalin = true); Yazi(alt, 15, Tz.soluk) }
         Spacer(Modifier.width(14.dp))
-        Box(Modifier.size(56.dp, 32.dp).clip(CircleShape).background(if (acik) Tz.turuncu else Color(0xFF4A5055)).padding(4.dp)) { Box(Modifier.offset(x = x).size(24.dp).clip(CircleShape).background(Color.White)) }
+        Box(Modifier.size(56.dp, 32.dp).clip(CircleShape).background(if (acik) Tz.turuncu else Color(0xFF98A2A7)).padding(4.dp)) { Box(Modifier.offset(x = x).size(24.dp).clip(CircleShape).background(Color.White)) }
     }
 }
 
@@ -152,12 +153,11 @@ fun AcilisEkrani() {
 @Composable
 fun AltCubuk() = Column {
     val kok = Nav.stack.first()
-    HorizontalDivider(color = Tz.cizgi)
-    Row(Modifier.fillMaxWidth().background(Tz.zemin).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(Tz.zemin).navigationBarsPadding().padding(16.dp, 8.dp, 16.dp, 12.dp).clip(RoundedCornerShape(24.dp)).background(Tz.panel).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
         val b: @Composable RowScope.(String, Route) -> Unit = { ad, r -> val sec = kok::class == r::class
-            Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(18.dp)).selectableTab(sec) { Nav.tab(r) }, contentAlignment = Alignment.Center) { Yazi(ad, 15, if (sec) Tz.krem else Tz.soluk, true, satir = 1) } }
+            Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(18.dp)).background(if (sec) Tz.kart else Color.Transparent).selectableTab(sec) { Nav.tab(r) }, contentAlignment = Alignment.Center) { Yazi(ad, 14, if (sec) Tz.krem else Tz.panelSoluk, sec, satir = 1) } }
         b("Bugün", Route.Home); b("Okul", Route.Okul)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { YuvarlakDugme(Icons.Rounded.Add, "Yeni ekle", Tz.cizgi, Tz.krem, 50) { Nav.go(Route.Ekle()) } }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { YuvarlakDugme(Icons.Rounded.Add, "Yeni ekle", Color(0xFF444C51), Tz.panelYazi, 46) { Nav.go(Route.Ekle()) } }
         b("Günlük", Route.Gunluk); b("Odak", Route.Focus())
     }
 }

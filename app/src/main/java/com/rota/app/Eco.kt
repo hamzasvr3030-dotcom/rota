@@ -495,19 +495,19 @@ object Story {
     fun render(ctx: Context, s: Month): Bitmap {
         val w = 1080; val h = 1920
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val c = ACanvas(bmp)
-        val bg = Paint().apply { shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), intArrayOf(0xFF16191B.toInt(), 0xFF121416.toInt(), 0xFF121416.toInt()), null, Shader.TileMode.CLAMP) }
+        val bg = Paint().apply { shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), intArrayOf(0xFFD9DDDE.toInt(), 0xFFD9DDDE.toInt(), 0xFFD9DDDE.toInt()), null, Shader.TileMode.CLAMP) }
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bg)
         val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = android.graphics.RadialGradient(w * 0.85f, 260f, 620f, 0x66FF7A45, 0x00FF7A45, Shader.TileMode.CLAMP) }
         c.drawCircle(w * 0.85f, 260f, 620f, glow)
-        val tf = runCatching { ctx.resources.getFont(R.font.hanken_regular) }.getOrDefault(Typeface.DEFAULT)
+        val tf = runCatching { ctx.resources.getFont(R.font.onest_regular) }.getOrDefault(Typeface.DEFAULT)
         fun p(size: Float, color: Int, bold: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size; this.color = color; typeface = Typeface.create(tf, if (bold) Typeface.BOLD else Typeface.NORMAL) }
-        c.drawText("AYIN ROTASI", 90f, 220f, p(40f, 0xFFD69A83.toInt(), true).apply { letterSpacing = 0.18f })
-        c.drawText(s.label, 90f, 330f, p(96f, 0xFFE6E8E9.toInt(), true))
+        c.drawText("AYIN ROTASI", 90f, 220f, p(40f, 0xFF2A3034.toInt(), true).apply { letterSpacing = 0.18f })
+        c.drawText(s.label, 90f, 330f, p(96f, 0xFF1E2326.toInt(), true))
         // rota çizgisi
-        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 10f; strokeCap = Paint.Cap.ROUND; shader = LinearGradient(90f, 0f, 990f, 0f, 0xFFD69A83.toInt(), 0xFFCDB07A.toInt(), Shader.TileMode.CLAMP) }
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 10f; strokeCap = Paint.Cap.ROUND; shader = LinearGradient(90f, 0f, 990f, 0f, 0xFF2A3034.toInt(), 0xFF76571D.toInt(), Shader.TileMode.CLAMP) }
         val path = android.graphics.Path().apply { moveTo(90f, 470f); cubicTo(360f, 380f, 560f, 600f, 990f, 430f) }
         c.drawPath(path, line)
-        c.drawCircle(990f, 430f, 18f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFCDB07A.toInt() })
+        c.drawCircle(990f, 430f, 18f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF76571D.toInt() })
         val tiles = listOf(
             "${s.tasks}" to "görev tamamlandı", Fmt.dur(s.focusMin) to "derin odak", "${s.books}" to "kitap bitti · ${s.pages} sayfa",
             "${s.bestStreak}" to "en uzun seri · ${s.bestHabit}", s.topArea to "en çok zaman ayrılan alan", "${s.days}" to "aktif gün",
@@ -517,15 +517,15 @@ object Story {
             val x = 90f + col * 465f; val y = 620f + row * 360f
             c.drawRoundRect(RectF(x, y, x + 435f, y + 320f), 44f, 44f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x22FFFFFF })
             c.drawRoundRect(RectF(x, y, x + 435f, y + 320f), 44f, 44f, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = 0x33FF7A45 })
-            val vp = p(if (v.length > 7) 62f else 92f, 0xFFE6E8E9.toInt(), true)
+            val vp = p(if (v.length > 7) 62f else 92f, 0xFF1E2326.toInt(), true)
             c.drawText(v, x + 40f, y + 160f, vp)
-            val lp = p(34f, 0xFF9BA1A5.toInt())
+            val lp = p(34f, 0xFF50585C.toInt())
             var line1 = l; var line2 = ""
             if (lp.measureText(l) > 360f) { val cut = l.lastIndexOf(' ', 22).coerceAtLeast(10); line1 = l.take(cut); line2 = l.drop(cut).trim() }
             c.drawText(line1, x + 40f, y + 225f, lp); if (line2.isNotBlank()) c.drawText(line2.take(24), x + 40f, y + 270f, lp)
         }
-        c.drawText("Planla. Takip et. Başar.", 90f, 1800f, p(38f, 0xFF868C91.toInt()))
-        c.drawText("ROTA", 860f, 1800f, p(44f, 0xFFD69A83.toInt(), true))
+        c.drawText("Planla. Takip et. Başar.", 90f, 1800f, p(38f, 0xFF5D666B.toInt()))
+        c.drawText("ROTA", 860f, 1800f, p(44f, 0xFF2A3034.toInt(), true))
         return bmp
     }
 

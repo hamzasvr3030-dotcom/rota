@@ -44,36 +44,36 @@ import androidx.compose.ui.unit.sp
 // ============================ Renkler ============================
 object RC {
     val Oled = Color(0xFF05060A)
-    val Night = Color(0xFF121416)
-    val Default = Color(0xFFD69A83)
+    val Night = Color(0xFFD9DDDE)
+    val Default = Color(0xFF2A3034)
     /** 2.0: gün doğumu turuncusu (ana vurgu); Kasa ekosistem teması değiştirebilir. */
     var accent by androidx.compose.runtime.mutableStateOf(Default)
     val Blue: Color get() = accent
-    val BlueSoft = Color(0xFFDFAA96)
-    val Orange = Color(0xFFCDB07A)
-    val BookBlue = Color(0xFF9DB3D6)
-    val Purple = Color(0xFFBBA9CF)
-    val Pink = Color(0xFFCBA0B4)
-    val Green = Color(0xFF94BFAB)
-    val Red = Color(0xFFE08A80)
-    val Yellow = Color(0xFFCDB07A)
-    val Amber = Color(0xFFCDB07A)
-    val OnAccent = Color(0xFF0A0C11)
-    val palette = listOf(Blue, Orange, BookBlue, Purple, Pink, Green, Red, Yellow, Color(0xFF8FB9B6), Color(0xFFA9BAC4))
+    val BlueSoft = Color(0xFF2A3034)
+    val Orange = Color(0xFF76571D)
+    val BookBlue = Color(0xFF3F5C8A)
+    val Purple = Color(0xFF6A557F)
+    val Pink = Color(0xFF86496A)
+    val Green = Color(0xFF3B6B58)
+    val Red = Color(0xFFA3392C)
+    val Yellow = Color(0xFF76571D)
+    val Amber = Color(0xFF76571D)
+    val OnAccent = Color(0xFFF1F3F3)
+    val palette = listOf(Blue, Orange, BookBlue, Purple, Pink, Green, Red, Yellow, Color(0xFF2F6663), Color(0xFF4A5C68))
     fun tag(i: Int) = palette[((i % palette.size) + palette.size) % palette.size]
 }
 
 data class Pal(val bg: Color, val surface: Color, val surface2: Color, val line: Color, val ink: Color, val muted: Color, val dark: Boolean)
 
-val LocalPal = staticCompositionLocalOf { Pal(RC.Night, Color(0xFF1D2023), Color(0xFF24282B), Color(0xFF2C3034), Color(0xFFE6E8E9), Color(0xFF9BA1A5), true) }
+val LocalPal = staticCompositionLocalOf { Pal(RC.Night, Color(0xFFEFF1F1), Color(0xFFE1E6E7), Color(0xFFCFD6D8), Color(0xFF1E2326), Color(0xFF50585C), false) }
 
 @Composable
 fun RotaTheme(mode: ThemeMode, fontScale: Float, content: @Composable () -> Unit) {
     val sysDark = isSystemInDarkTheme()
     val pal = when {
         mode == ThemeMode.OLED -> Pal(RC.Oled, Color(0xFF0E1118), Color(0xFF151923), Color(0xFF20252F), Color(0xFFEEF2FF), Color(0xFF858DA2), true)
-        mode != ThemeMode.LIGHT -> Pal(RC.Night, Color(0xFF1D2023), Color(0xFF24282B), Color(0xFF2C3034), Color(0xFFE6E8E9), Color(0xFF9BA1A5), true)
-        else -> Pal(Color(0xFFF6F4F1), Color.White, Color(0xFFF0ECE6), Color(0xFFE2DCD3), Color(0xFF0A0C11), Color(0xFF5F6474), false)
+        mode != ThemeMode.LIGHT -> Pal(RC.Night, Color(0xFFEFF1F1), Color(0xFFE1E6E7), Color(0xFFCFD6D8), Color(0xFF1E2326), Color(0xFF50585C), false)
+        else -> Pal(Color(0xFFF6F4F1), Color.White, Color(0xFFF0ECE6), Color(0xFFE2DCD3), Color(0xFFF1F3F3), Color(0xFF5F6474), false)
     }
     val scheme = if (pal.dark) darkColorScheme(primary = RC.Blue, onPrimary = RC.OnAccent, background = pal.bg, surface = pal.surface, onSurface = pal.ink, onBackground = pal.ink,
         surfaceVariant = pal.surface2, onSurfaceVariant = pal.muted, outline = pal.line, error = RC.Red, surfaceContainerHigh = pal.surface2, surfaceContainer = pal.surface, surfaceContainerLow = pal.surface)
@@ -92,7 +92,7 @@ val Muted @Composable get() = LocalPal.current.muted
 @Composable
 fun RCard(modifier: Modifier = Modifier, accent: Color? = null, onClick: (() -> Unit)? = null, pad: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPal.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(20.dp)
     Column(modifier.clip(shape).background(p.surface)
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(pad), content = content)
 }
@@ -258,7 +258,7 @@ val Label = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letter
 // ============================ 2.0 yazı tipleri ============================
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 private fun hanken(k: Int, w: FontWeight) = androidx.compose.ui.text.font.Font(k, w)
-val Inter = androidx.compose.ui.text.font.FontFamily(hanken(R.font.hanken_light, FontWeight.Light), hanken(R.font.hanken_regular, FontWeight.Normal), hanken(R.font.hanken_medium, FontWeight.Medium), hanken(R.font.hanken_semibold, FontWeight.SemiBold), hanken(R.font.hanken_bold, FontWeight.Bold))
+val Inter = androidx.compose.ui.text.font.FontFamily(hanken(R.font.onest_regular, FontWeight.Normal), hanken(R.font.onest_medium, FontWeight.Medium), hanken(R.font.onest_semibold, FontWeight.SemiBold), hanken(R.font.onest_bold, FontWeight.Bold))
 val InterDisplay = Inter
 val RotaType: Typography get() = Typography().let { t -> Typography(
     displayLarge = t.displayLarge.copy(fontFamily = InterDisplay), displayMedium = t.displayMedium.copy(fontFamily = InterDisplay), displaySmall = t.displaySmall.copy(fontFamily = InterDisplay),
