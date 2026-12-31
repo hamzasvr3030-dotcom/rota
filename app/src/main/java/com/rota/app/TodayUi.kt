@@ -58,19 +58,19 @@ fun TodayScreen() {
     val al = d.habits.filter { !it.archived }
     LaunchedEffect(t) { CalismaPlani.kontrol() }
     LazyColumn(Modifier.fillMaxSize().arazi(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { Row(Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 8.dp)) {
-            Column(Modifier.weight(1f)) { val b = h?.gun(g); Yazi("${g.dayOfMonth} ${Fmt.month(g.monthValue)} ${Fmt.dow(g)}", 17, kalin = true)
-                if (h != null) Yazi((h.let { "${it.simdi}°, " + when { it.kod in 71..77 -> "kar var"; (b?.yagis ?: 0) >= 60 -> "yağmur bekleniyor"; (b?.yagis ?: 0) >= 30 -> "yağmur olabilir"; else -> Hava.ad(it.kod).lowercase(TR) } }), 15, Tz.soluk, modifier = Modifier.clickable { Nav.go(Route.HavaDurumu) }.padding(vertical = 4.dp)) }
-            YuvarlakDugme(Icons.Rounded.Search, "Her yerde ara") { Nav.go(Route.Search()) } } }
+        item { Row(Modifier.statusBarsPadding().padding(start = 24.dp, end = 18.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Baslik(Fmt.dow(g), boy = 41); Yazi("${g.dayOfMonth} ${Fmt.month(g.monthValue)}", 16, Tz.soluk) }
+            if (h != null) Box(Modifier.cam(CircleShape, golge = 4.dp).clickable { Nav.go(Route.HavaDurumu) }.heightIn(min = 48.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { val b = h.gun(g); Yazi("${h.simdi}° " + when { h.kod in 71..77 -> "kar"; (b?.yagis ?: 0) >= 60 -> "yağmur"; h.kod in 0..1 -> "açık"; else -> Hava.ad(h.kod).lowercase(TR) }, 16, kalin = true, satir = 1) }
+            Spacer(Modifier.width(8.dp)); YuvarlakDugme(Icons.Rounded.Search, "Her yerde ara") { Nav.go(Route.Search()) } } }
         item { AnlikKartlar(n) }
-        item { Box(Modifier.padding(horizontal = 16.dp)) { GunYolu() } }
+        item { Box(Modifier.padding(horizontal = 18.dp)) { GunYolu() } }
         if (isler.isNotEmpty()) item { Baslik("Saati olmayanlar", Modifier.padding(24.dp, 16.dp, 24.dp, 6.dp), 27) }
         items(isler, key = { "t" + it.id }) { x -> val gec = x.date != null && x.date < t
             Column {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 3.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tz.kart).heightIn(min = 62.dp).combinedClickable(onLongClickLabel = "Seç", onLongClick = { Nav.go(Route.Secim("gorev", x.id)) }) { Nav.go(Route.TaskDetail(x.id)) }.padding(start = 3.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 18.dp, vertical = 4.dp).fillMaxWidth().cam(RoundedCornerShape(26.dp)).heightIn(min = 62.dp).combinedClickable(onLongClickLabel = "Seç", onLongClick = { Nav.go(Route.Secim("gorev", x.id)) }) { Nav.go(Route.TaskDetail(x.id)) }.padding(start = 3.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(56.dp).clip(CircleShape).clickable(role = androidx.compose.ui.semantics.Role.Checkbox, onClickLabel = "Bitir") { Store.toggleDone(x.id); Snack.show("Bitti: ${x.title}") { Store.toggleDone(x.id) } }, contentAlignment = Alignment.Center) { Box(Modifier.size(26.dp).border(2.5.dp, if (x.priority == Priority.HIGH) Tz.turuncu else Tz.yosun, CircleShape)) }
                 Column(Modifier.weight(1f)) { Yazi(x.title, 18, kalin = true, satir = 1); val a = listOfNotNull(if (gec) Fmt.day(x.date!!) else null, x.category.ifBlank { null }).joinToString(", "); if (a.isNotBlank()) Yazi(a, 14, if (gec) Tz.turuncuAcik else Tz.soluk, satir = 1) }
-                GenisDugme("Odak", renk = Tz.cizgi, yazi = Tz.krem, boy = 44) { Nav.tab(Route.Focus(x.id)) } } } }
+                YuvarlakDugme(Icons.Rounded.PlayArrow, "Odak", Tz.cizgi, boy = 44) { Nav.tab(Route.Focus(x.id)) } } } }
         if (al.isNotEmpty()) item { Column(Modifier.padding(16.dp, 12.dp)) { Kart(Tz.kart, tikla = { Nav.go(Route.Aliskanlik) }) { Row { Yazi("Alışkanlıklar", 18, kalin = true, modifier = Modifier.weight(1f)); Yazi("${al.count { Store.habitMark(it.id, t)?.mark == HabitMark.DONE }} / ${al.size}", 17, Tz.gok, true) } }
             LazyRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { items(al, key = { it.id }) { x -> HabitTile(x, t) } } } }
     }
@@ -84,16 +84,16 @@ fun HabitTile(h: Habit, day: Long) {
     val target = h.target.coerceAtLeast(1.0)
     val done = log?.mark == HabitMark.DONE
     val p = LocalPal.current
-    Column(Modifier.width(96.dp).clip(RoundedCornerShape(14.dp)).background(if (done) RC.Amber.copy(alpha = 0.16f) else p.surface)
-        .border(1.dp, if (done) RC.Amber.copy(alpha = 0.6f) else p.line, RoundedCornerShape(14.dp))
+    Column(Modifier.width(96.dp).clip(RoundedCornerShape(24.dp)).background(if (done) RC.Blue.copy(alpha = 0.2f) else p.surface)
+        .border(1.dp, if (done) RC.Blue.copy(alpha = 0.6f) else p.line, RoundedCornerShape(24.dp))
         .clickable {
             if (target <= 1.0) Store.markHabit(h.id, day, if (done) null else HabitMark.DONE, 1.0)
             else { val n = amt + 1; Store.markHabit(h.id, day, if (n >= target) HabitMark.DONE else HabitMark.PARTIAL, if (n > target) 0.0 else n) }
         }.padding(12.dp)) {
         Text(h.emoji.ifBlank { "✓" }, fontSize = 24.sp)
         Text(h.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-        Text(if (target > 1) "${fmtNum(amt)}/${fmtNum(target)}${h.unit.let { if (it.isBlank()) "" else " $it" }}" else if (done) "tamam" else "bekliyor", color = if (done) RC.Amber else Muted, fontSize = 12.sp)
-        if (target > 1) Bar((amt / target).toFloat(), RC.Amber, Modifier.padding(top = 6.dp), 4.dp)
+        Text(if (target > 1) "${fmtNum(amt)}/${fmtNum(target)}${h.unit.let { if (it.isBlank()) "" else " $it" }}" else if (done) "tamam" else "bekliyor", color = if (done) RC.Blue else Muted, fontSize = 12.sp)
+        if (target > 1) Bar((amt / target).toFloat(), RC.Blue, Modifier.padding(top = 6.dp), 4.dp)
     }
 }
 
@@ -152,7 +152,7 @@ fun RitualScreen() {
     var left by remember { mutableIntStateOf(60) }
     LaunchedEffect(Unit) { while (left > 0) { kotlinx.coroutines.delay(1000); left-- } }
     val open = d.tasks.filter { it.status == TaskStatus.OPEN && (it.date == null || it.date <= t + 1) }
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFD9DDDE), LocalPal.current.bg)))) {
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1A3158), LocalPal.current.bg)))) {
         ScreenHeader("Sabah ritüeli", back = { Nav.back() }) { Text("${left} sn", color = RC.Amber, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 12.dp)) }
         Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { repeat(3) { i -> Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(if (i <= step) RC.Blue else LocalPal.current.line)) } }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {

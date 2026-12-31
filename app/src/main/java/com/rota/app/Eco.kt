@@ -499,12 +499,12 @@ object Story {
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bg)
         val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = android.graphics.RadialGradient(w * 0.85f, 260f, 620f, 0x66FF7A45, 0x00FF7A45, Shader.TileMode.CLAMP) }
         c.drawCircle(w * 0.85f, 260f, 620f, glow)
-        val tf = runCatching { ctx.resources.getFont(R.font.onest_regular) }.getOrDefault(Typeface.DEFAULT)
+        val tf = runCatching { ctx.resources.getFont(R.font.jakarta_regular) }.getOrDefault(Typeface.DEFAULT)
         fun p(size: Float, color: Int, bold: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size; this.color = color; typeface = Typeface.create(tf, if (bold) Typeface.BOLD else Typeface.NORMAL) }
-        c.drawText("AYIN ROTASI", 90f, 220f, p(40f, 0xFF2A3034.toInt(), true).apply { letterSpacing = 0.18f })
+        c.drawText("AYIN ROTASI", 90f, 220f, p(40f, 0xFF4A84EA.toInt(), true).apply { letterSpacing = 0.18f })
         c.drawText(s.label, 90f, 330f, p(96f, 0xFF1E2326.toInt(), true))
         // rota çizgisi
-        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 10f; strokeCap = Paint.Cap.ROUND; shader = LinearGradient(90f, 0f, 990f, 0f, 0xFF2A3034.toInt(), 0xFF76571D.toInt(), Shader.TileMode.CLAMP) }
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 10f; strokeCap = Paint.Cap.ROUND; shader = LinearGradient(90f, 0f, 990f, 0f, 0xFF4A84EA.toInt(), 0xFF76571D.toInt(), Shader.TileMode.CLAMP) }
         val path = android.graphics.Path().apply { moveTo(90f, 470f); cubicTo(360f, 380f, 560f, 600f, 990f, 430f) }
         c.drawPath(path, line)
         c.drawCircle(990f, 430f, 18f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF76571D.toInt() })
@@ -525,7 +525,7 @@ object Story {
             c.drawText(line1, x + 40f, y + 225f, lp); if (line2.isNotBlank()) c.drawText(line2.take(24), x + 40f, y + 270f, lp)
         }
         c.drawText("Planla. Takip et. Başar.", 90f, 1800f, p(38f, 0xFF5D666B.toInt()))
-        c.drawText("ROTA", 860f, 1800f, p(44f, 0xFF2A3034.toInt(), true))
+        c.drawText("ROTA", 860f, 1800f, p(44f, 0xFF4A84EA.toInt(), true))
         return bmp
     }
 
@@ -547,16 +547,9 @@ class HabitWidget : AppWidgetProvider() {
         Store.init(ctx)
         val v = RemoteViews(ctx.packageName, R.layout.widget_habits)
         val d = Store.data; val t = today()
-        val hs = d.habits.filter { !it.archived }.take(4)
-        val ids2 = listOf(R.id.wh_1, R.id.wh_2, R.id.wh_3, R.id.wh_4)
-        ids2.forEachIndexed { i, id ->
-            val h = hs.getOrNull(i)
-            if (h == null) v.setTextViewText(id, if (i == 0 && hs.isEmpty()) "Henüz alışkanlık yok — dokun ve ekle" else "") else {
-                val week = (t - 6..t).joinToString("") { day -> if (d.habitLogs.any { it.habitId == h.id && it.day == day && it.mark != HabitMark.SKIPPED }) "■" else "□" }
-                v.setTextViewText(id, "${h.emoji.ifBlank { "•" }} ${h.name.take(14)}  $week  ${Habits.streak(h, d.habitLogs).value}🔥")
-            }
-        }
-        v.setTextViewText(R.id.wh_title, "Alışkanlıklar · ${hs.count { h -> d.habitLogs.any { it.habitId == h.id && it.day == t && it.mark != HabitMark.SKIPPED } }}/${hs.size}")
+        val hs = d.habits.filter { !it.archived }.take(4); v.removeAllViews(R.id.wh_liste)
+        hs.forEach { h -> v.addView(R.id.wh_liste, RemoteViews(ctx.packageName, R.layout.widget_alis).apply { setTextViewText(R.id.wa_ad, (h.emoji + " " + h.name).trim()); setImageViewBitmap(R.id.wa_i, WCiz.gunler((t - 6..t).map { day -> d.habitLogs.any { it.habitId == h.id && it.day == day && it.mark != HabitMark.SKIPPED } }, WCiz.MAVI)) }) }
+        v.setTextViewText(R.id.wh_title, if (hs.isEmpty()) "Alışkanlık eklemek için dokun" else "Alışkanlıklar, bugün ${hs.count { h -> d.habitLogs.any { it.habitId == h.id && it.day == t && it.mark != HabitMark.SKIPPED } }} / ${hs.size}")
         v.setOnClickPendingIntent(R.id.wh_root, openApp(ctx, 8101, "growth"))
         ids.forEach { mgr.updateAppWidget(it, v) }
     }
@@ -568,8 +561,7 @@ class FocusWidget : AppWidgetProvider() {
         Store.init(ctx)
         val v = RemoteViews(ctx.packageName, R.layout.widget_focus)
         val m = Store.data.focus.filter { Fmt.dayOf(it.start) == today() && it.kind == "focus" }.sumOf { it.minutes }
-        v.setTextViewText(R.id.wf_sub, "Bugün ${Fmt.dur(m)}")
-        v.setTextViewText(R.id.wf_btn, "▶ ${Store.s.pomodoroWork} dk")
+        v.setTextViewText(R.id.wf_sub, if (m == 0) "dakika odak" else "bugün ${Fmt.dur(m)}"); v.setTextViewText(R.id.wf_btn, "${Store.s.pomodoroWork}"); v.setImageViewBitmap(R.id.wf_i2, WCiz.kure(.5f))
         v.setOnClickPendingIntent(R.id.wf_root, openApp(ctx, 8102, "focus"))
         ids.forEach { mgr.updateAppWidget(it, v) }
     }
@@ -579,7 +571,7 @@ class FocusWidget : AppWidgetProvider() {
 class AddWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         val v = RemoteViews(ctx.packageName, R.layout.widget_add)
-        v.setOnClickPendingIntent(R.id.wa_root, openApp(ctx, 8103, "quick"))
+        v.setOnClickPendingIntent(R.id.wa_root, openApp(ctx, 8103, "quick")); v.setOnClickPendingIntent(R.id.wa_g, openApp(ctx, 8121, "ekle_Görev")); v.setOnClickPendingIntent(R.id.wa_h, openApp(ctx, 8122, "ekle_Harcama")); v.setOnClickPendingIntent(R.id.wa_m, openApp(ctx, 8123, "sesle"))
         ids.forEach { mgr.updateAppWidget(it, v) }
     }
 }

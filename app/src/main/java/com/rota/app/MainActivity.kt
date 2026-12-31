@@ -128,7 +128,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         Store.init(this)
         locked = Store.s.lock
         EcoTheme.load(this)
@@ -136,8 +136,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val s = Store.data.settings
             RotaTheme(ThemeMode.NIGHT, s.fontScale) {
-                val p = LocalPal.current
-                Box(Modifier.fillMaxSize().background(p.bg)) {
+                Box(Modifier.fillMaxSize().zemin()) {
                     when {
                         locked -> LockScreen { authenticate() }
                         !s.onboarded -> Onboarding()
@@ -180,6 +179,7 @@ class MainActivity : FragmentActivity() {
             "ritual" -> Nav.go(Route.Ritual)
             "growth" -> Nav.go(Route.Growth)
             "quick" -> { Nav.tab(Route.Home); Nav.go(Route.Ekle()) }
+            "ekle_Görev", "ekle_Harcama" -> { Acildi.bitti = true; Nav.tab(Route.Home); Nav.go(Route.Ekle(i.getStringExtra("go")!!.substringAfter('_'))) }
             "review" -> Nav.go(Route.WeekReview)
             "okul" -> Nav.tab(Route.Okul)
             "home" -> Nav.tab(Route.Home)
@@ -259,7 +259,7 @@ fun Onboarding() {
     var theme by remember { mutableStateOf(ThemeMode.NIGHT) }
     val ctx = LocalContext.current
     val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFD9DDDE), LocalPal.current.bg))).systemBarsPadding().padding(24.dp).verticalScroll(rememberScrollState()),
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1A3158), LocalPal.current.bg))).systemBarsPadding().padding(24.dp).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(24.dp))
         Image(painterResource(R_drawable.ic_launcher_fg), null, Modifier.size(150.dp))
@@ -318,15 +318,16 @@ fun AppShell() {
     val cur = Nav.cur
     BackHandler(Nav.stack.size > 1 || cur != Route.Home) { if (!Nav.back()) Nav.tab(Route.Home) }
     val showBar = cubuklu(cur)
-    Scaffold(containerColor = LocalPal.current.bg, snackbarHost = { SnackbarHost(snack) },
+    Scaffold(Modifier.zemin(), containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            if (showBar) AltCubuk()
+            if (showBar) Box(Modifier.background(Tz.zemin.copy(alpha = .92f))) { AltCubuk() }
         }, contentWindowInsets = WindowInsets(0)) { pad ->
         Box(Modifier.fillMaxSize().padding(pad)) {
             val reduce = Store.s.reduceMotion
             AnimatedContent(cur, transitionSpec = { if (reduce) fadeIn(androidx.compose.animation.core.snap()) togetherWith fadeOut(androidx.compose.animation.core.snap()) else fadeIn(androidx.compose.animation.core.tween(220)) togetherWith fadeOut(androidx.compose.animation.core.tween(220)) }, label = "nav") { r ->
                 Screen(r)
             }
+            if (showBar) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(26.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Tz.zemin.copy(alpha = .92f)))))
         }
     }
 }

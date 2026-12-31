@@ -235,11 +235,11 @@ fun EkranEkrani() {
     Sayfa("Ekran süresi", if (izin) Fmt.longDay(sec.toEpochDay()) else "Telefonda geçen zaman") {
         if (!izin) { Kart(Tz.kart, Modifier.gir(), yatay = 20, dikey = 18) { Baslik("İzin gerekiyor", boy = 30, renk = Tz.krem); Yazi("Açılan listede Rota'yı bul ve kullanım erişimini aç.", 17, Tz.krem); GenisDugme("İzin ver", Modifier.fillMaxWidth().padding(top = 12.dp), Tz.turuncu, Tz.zemin) { runCatching { ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } } }; return@Sayfa }
         val h = hafta ?: run { Yazi("Hesaplanıyor", 17, Tz.soluk); return@Sayfa }; val e = h[sec] ?: return@Sayfa
-        Kart(Tz.kart, Modifier.gir(), yatay = 20, dikey = 18) { Baslik(Fmt.dur((e.ms / 60_000).toInt()), boy = 64, renk = Tz.krem); Yazi("Kilidi ${e.acma} kez açtın", 17, Tz.krem); if (e.ev >= 60_000) Yazi("Ana ekranda ${Fmt.dur((e.ev / 60_000).toInt())} daha var, toplama girmedi", 15, Tz.kremYazi) }
-        val enb = h.values.maxOf { it.ms }.coerceAtLeast(1)
-        Row(Modifier.padding(vertical = 18.dp).height(150.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) { h.forEach { (g, x) -> Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).combinedClickable { sec = g }, horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height((110f * x.ms / enb).coerceAtLeast(6f).dp).clip(RoundedCornerShape(10.dp)).background(if (g == sec) Tz.turuncu else Tz.cizgi)); Yazi(Fmt.dow(g, true), 15, if (g == sec) Tz.krem else Tz.soluk, true, Modifier.padding(top = 6.dp), 1, TextAlign.Center) } } }
-        e.uygulama.take(12).forEachIndexed { i, (p, m) -> Column(Modifier.padding(4.dp, 7.dp)) { Row { Yazi(remember(p) { Ekran.ad(ctx, p) }, 18, kalin = true, modifier = Modifier.weight(1f), satir = 1); Yazi(Fmt.dur((m / 60_000).toInt()), 17) }; Spacer(Modifier.height(6.dp)); Cubuk(m.toFloat() / e.uygulama[0].second, if (i == 0) Tz.turuncu else Color(0xFF98A2A7), boy = 5) } }
+        val enb = h.values.maxOf { it.ms }.coerceAtLeast(1); val dk = (e.ms / 60_000).toInt()
+        Halka(e.ms.toFloat() / enb, 210, 15, Modifier.align(Alignment.CenterHorizontally).gir(), anahtar = sec) { Baslik("%d.%02d".format(dk / 60, dk % 60), boy = 66); Yazi(if (sec == bg) "saat bugün" else "saat, " + Fmt.dow(sec, true), 16, Tz.soluk) }
+        Yazi("Kilidi ${e.acma} kez açtın" + if (e.ev >= 60_000) ". Ana ekranda ${Fmt.dur((e.ev / 60_000).toInt())} daha var, toplama girmedi" else "", 16, Tz.soluk, modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp), hiza = TextAlign.Center)
+        val gl = h.keys.toList(); Kart(yatay = 18) { Cubuklar(gl.map { h[it]!!.ms / 60_000f }, gl.map { Fmt.dow(it, true).take(1) }, gl.indexOf(sec), Modifier.padding(top = 6.dp), 84, { sec = gl[it] }) }
+        Spacer(Modifier.height(12.dp)); if (e.uygulama.isNotEmpty()) Liste { e.uygulama.take(12).forEach { (p, m) -> Column(Modifier.padding(vertical = 10.dp)) { Row { Yazi(remember(p) { Ekran.ad(ctx, p) }, 17, kalin = true, modifier = Modifier.weight(1f), satir = 1); Yazi(Fmt.dur((m / 60_000).toInt()), 16, Tz.soluk) }; Spacer(Modifier.height(8.dp)); Cubuk(m.toFloat() / e.uygulama[0].second, Tz.turuncu, boy = 8) } } }
         if (e.uygulama.isEmpty()) Yazi("Bu gün için kayıt yok", 17, Tz.soluk)
     }
 }
@@ -249,10 +249,9 @@ private val GUNLER = listOf("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cu
 @Composable
 fun ProgramEkrani() {
     val p = Store.data.program; var ekle by remember { mutableStateOf(false) }
-    Sayfa("Haftalık plan", "Her hafta tekrarlayan çalışma ve takım saatleri", { YuvarlakDugme(Icons.Rounded.Add, "Blok ekle", Tz.turuncu, Tz.zemin) { ekle = true } }) {
-        if (p.isEmpty()) Kart(Tz.kart) { Yazi("Henüz blok yok. Açık Defter'deki çalışma ve takım saatlerin Köprü açıkken kendiliğinden gelir.", 17, Tz.krem) }
-        (1..7).forEach { g -> val l = p.filter { it.gun == g }.sortedBy { it.bas }; if (l.isNotEmpty()) { Baslik(GUNLER[g - 1], Modifier.padding(4.dp, 12.dp, 4.dp, 6.dp), 27)
-            l.forEach { b -> Row(Modifier.padding(bottom = 8.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tz.kart).combinedClickable(onLongClickLabel = "Seç", onLongClick = { Nav.go(Route.Secim("program", b.id)) }) { Nav.go(Route.Secim("program", b.id)) }.padding(18.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Yazi(b.ad, 18, kalin = true, satir = 1); Yazi("${Fmt.time(b.bas)} – ${Fmt.time(b.bit)}", 15, Tz.soluk) }; Box(Modifier.size(14.dp).clip(RoundedCornerShape(7.dp)).background(if (b.calisma) Tz.gok else Tz.sari)) } } } }
+    Sayfa("Haftalık plan", null, { YuvarlakDugme(Icons.Rounded.Add, "Blok ekle", Tz.turuncu, Tz.zemin) { ekle = true } }) {
+        HaftaIzgarasi(p); Spacer(Modifier.height(14.dp))
+        if (p.isEmpty()) Kart(Tz.kart) { Yazi("Derslerin burada. Artıyla kendi çalışma ve takım saatlerini de ekle. Açık Defter'deki çalışma ve takım saatlerin Köprü açıkken kendiliğinden gelir.", 17, Tz.krem) }
     }
     if (ekle) { var ad by remember { mutableStateOf("") }; var g by remember { mutableIntStateOf(LocalDate.now().dayOfWeek.value) }; var bas by remember { mutableIntStateOf(18 * 60) }; var bit by remember { mutableIntStateOf(19 * 60) }; var sr by remember { mutableIntStateOf(0) }
         Alttan({ ekle = false }) { Baslik("Yeni blok", boy = 30); Spacer(Modifier.height(10.dp)); Field(ad, { ad = it }, "Adı, örnek: Isı Transferi")
@@ -270,7 +269,7 @@ fun AktarEkrani() {
         val r = withContext(Dispatchers.IO) { runCatching { Aktar.oku(ctx, u) } }.mapCatching { j -> Aktar.coz(j, Store.data, Okul.veri) ?: error("Bu dosya Açık Defter ya da İz yedeği değil") }
         r.onSuccess { s -> Store.update { s.veri }; Reminders.rescheduleAll(ctx); Widgets.refreshAll(ctx); Kopru.poke(ctx, 500); son = "${s.uygulama}: ${s.ozet}" }.onFailure { son = it.message ?: "Dosya okunamadı" }; mesgul = false } }
     val kopru = Kopru.enabled && Kopru.hasToken; val dn = d.tasks.count { it.source.startsWith("defter:") || it.source.startsWith("teslim:") }
-    @Composable fun kart(ad: String, i: Int, bitti: Boolean, durum: String, adim: List<String>) = Kart(if (bitti) Tz.kart else Tz.krem, Modifier.padding(bottom = 12.dp).gir(i), yatay = 20, dikey = 16) { val c = Tz.krem
+    @Composable fun kart(ad: String, i: Int, bitti: Boolean, durum: String, adim: List<String>) = Kart(Tz.kart, Modifier.padding(bottom = 12.dp).gir(i), yatay = 20, dikey = 16) { val c = Tz.krem
         Row(verticalAlignment = Alignment.CenterVertically) { Baslik(ad, Modifier.weight(1f), 28, c); if (bitti) Icon(Icons.Rounded.CheckCircle, null, tint = Tz.yesil) }; Yazi(durum, 16, if (bitti) Tz.yesil else Tz.kiremit, true); if (!bitti) adim.forEachIndexed { n, x -> Yazi("${n + 1}. $x", 16, c, modifier = Modifier.padding(top = 4.dp)) } }
     Sayfa("Eskiden taşı", "Yeşil olanı telefondan silebilirsin") {
         kart("İz", 0, "İz" in d.settings.aktarilan, if ("İz" in d.settings.aktarilan) "Taşındı, silebilirsin" else "Henüz silme", listOf("İz'i aç, Ayarlar'dan Tam yedek al (ZIP)", "Parola sorarsa şifresiz olanı seç", "Aşağıdan o dosyayı seç"))

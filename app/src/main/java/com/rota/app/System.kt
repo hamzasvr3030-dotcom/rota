@@ -160,7 +160,7 @@ object Reminders {
             .apply { if (!hide && '\n' in text) setStyle(NotificationCompat.BigTextStyle().bigText(text)) }
             .setVisibility(if (hide) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(NotificationCompat.Builder(ctx, ch).setSmallIcon(R.drawable.ic_notif).setContentTitle("ROTA").setContentText("Hatırlatman var").build())
-            .setContentIntent(p).setAutoCancel(true).setColor(0xFF2A3034.toInt()).build()
+            .setContentIntent(p).setAutoCancel(true).setColor(0xFF4A84EA.toInt()).build()
         runCatching { NotificationManagerCompat.from(ctx).notify(id, n) }
     }
 }
@@ -222,45 +222,34 @@ object FocusAlarm {
 
 // ============================ Widget ============================
 class RotaWidget : AppWidgetProvider() {
-    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) { Store.init(ctx); ids.forEach { mgr.updateAppWidget(it, views(ctx)) } }
+    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) { Store.init(ctx); ids.forEach { mgr.updateAppWidget(it, views(ctx, yer(mgr, it))) } }
+    override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, o: android.os.Bundle) = onUpdate(ctx, mgr, intArrayOf(id))
 
     companion object {
         fun updateAll(ctx: Context) {
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, RotaWidget::class.java))
-            if (ids.isNotEmpty()) { val v = views(ctx); ids.forEach { mgr.updateAppWidget(it, v) } }
+            ids.forEach { mgr.updateAppWidget(it, views(ctx, yer(mgr, it))) }
         }
+        /** Yüksekliğe sığan satır sayısı. */
+        private fun yer(mgr: AppWidgetManager, id: Int) = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).let { if (it <= 0) 3 else ((it - 56) / 54).coerceIn(1, 8) }
 
         private fun open(ctx: Context, code: Int, go: String?, id: String? = null) = PendingIntent.getActivity(ctx, code,
             Intent(ctx, MainActivity::class.java).apply { go?.let { putExtra("go", it) }; id?.let { putExtra("id", it) } }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-        fun views(ctx: Context): RemoteViews {
-            val v = RemoteViews(ctx.packageName, R.layout.widget)
-            val p = Stats.progress()
-            val t = today()
-            val tasks = Store.data.tasks.filter { it.status == TaskStatus.OPEN && it.date != null && it.date <= t }.sortedWith(compareBy<Task> { it.time ?: Int.MAX_VALUE }.thenBy { it.priority.ordinal }).take(4)
-            v.setTextViewText(R.id.w_title, Fmt.date(t).let { "Bugün · ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("tr"))} ${Fmt.dow(it)}" })
-            v.setTextViewText(R.id.w_progress, if (p.tasksTotal > 0) "${p.tasksDone}/${p.tasksTotal} görev" else "Görev yok")
-            v.setProgressBar(R.id.w_bar, 100, if (p.tasksTotal > 0) p.tasksDone * 100 / p.tasksTotal else 0, false)
-            val rows = listOf(R.id.w_t1, R.id.w_t2, R.id.w_t3, R.id.w_t4)
-            rows.forEachIndexed { i, rid ->
-                val tk = tasks.getOrNull(i)
-                if (tk == null) v.setViewVisibility(rid, View.GONE) else {
-                    v.setViewVisibility(rid, View.VISIBLE)
-                    v.setTextViewText(rid, "○  " + (tk.time?.let { Fmt.time(it) + "  " } ?: "") + tk.title)
-                    v.setOnClickPendingIntent(rid, open(ctx, 100 + i, "task", tk.id))
-                }
-            }
-            v.setViewVisibility(R.id.w_empty, if (tasks.isEmpty()) View.VISIBLE else View.GONE)
-            val b = Store.data.books.filter { it.status == BookStatus.READING }.maxByOrNull { it.updated }
-            if (b == null) v.setViewVisibility(R.id.w_book, View.GONE) else {
-                v.setViewVisibility(R.id.w_book, View.VISIBLE)
-                v.setTextViewText(R.id.w_book, "📖  ${b.title} · %${b.percent}")
-                v.setOnClickPendingIntent(R.id.w_book, open(ctx, 110, "book", b.id))
-            }
-            v.setOnClickPendingIntent(R.id.w_root, open(ctx, 120, "tasks"))
-            v.setOnClickPendingIntent(R.id.w_add, open(ctx, 121, "add"))
+        fun views(ctx: Context, yer: Int = 3): RemoteViews {
+            val v = RemoteViews(ctx.packageName, R.layout.widget); Okul.init(ctx); Hava.init(ctx); val n = java.time.LocalDateTime.now(); val t = today(); val dk = n.hour * 60 + n.minute; val veri = Okul.veri
+            class S(val b: Int, val ik: Int, val ad: String, val alt: String, val sag: String, val go: String, val id: String? = null)
+            val l = OkulHesap.dersler(veri, n.toLocalDate()).filter { it.bit > dk }.map { S(it.bas, R.drawable.wi_okul, veri.kisa(it.ders), if (it.bas <= dk) "Şu an derste" else "Ders", Fmt.time(it.bas).replace(':', '.'), "okul") } +
+                Store.data.calisma.dilimler.filter { Store.data.calisma.acik && it.gun == t && !it.bitti && it.bas + it.dk > dk }.map { S(it.bas, R.drawable.wi_saat, "${veri.kisa(it.ders)} çalış", it.konu, Fmt.time(it.bas).replace(':', '.'), "plan") } +
+                Store.data.tasks.filter { it.status == TaskStatus.OPEN && it.date != null && it.date <= t }.map { S(it.time ?: 2000 + it.priority.ordinal, R.drawable.wi_tik, it.title, if (it.date!! < t) Fmt.day(it.date) else it.category.ifBlank { "Görev" }, it.time?.let { x -> Fmt.time(x).replace(':', '.') } ?: "", "task", it.id) }
+            val sinav = OkulHesap.sinavlar(veri, n, Store.data.okul.gecti).firstOrNull()
+            v.setTextViewText(R.id.w_progress, listOfNotNull(Hava.veri?.let { "${it.simdi}°" }, sinav?.let { x -> OkulHesap.gunKaldi(x.at, n).let { g -> if (g == 0L) "sınav bugün" else "ilk ${if (x.but) "bütünlemeye" else "finale"} $g gün" } }).joinToString())
+            v.removeAllViews(R.id.w_liste); val s = l.sortedBy { it.b }.take(yer)
+            s.forEachIndexed { i, x -> v.addView(R.id.w_liste, RemoteViews(ctx.packageName, R.layout.widget_satir).apply { setImageViewBitmap(R.id.st_i, WCiz.simge(ctx, x.ik)); setTextViewText(R.id.st_ad, x.ad); setTextViewText(R.id.st_alt, x.alt); setTextViewText(R.id.st_sag, x.sag); setOnClickPendingIntent(R.id.st_kok, open(ctx, 100 + i, x.go, x.id)) }) }
+            if (s.isEmpty()) v.addView(R.id.w_liste, RemoteViews(ctx.packageName, R.layout.widget_satir).apply { setImageViewBitmap(R.id.st_i, WCiz.simge(ctx, R.drawable.wi_tik)); setTextViewText(R.id.st_ad, "Bugün için iş kalmadı"); setTextViewText(R.id.st_alt, "Dokun, yeni ekle"); setOnClickPendingIntent(R.id.st_kok, open(ctx, 121, "add")) })
+            v.setOnClickPendingIntent(R.id.w_root, open(ctx, 120, "home"))
             return v
         }
     }

@@ -45,7 +45,7 @@ fun HomeScreen() {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
             item {
-                Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFEFF1F1).copy(alpha = if (LocalPal.current.dark) 0.9f else 0.25f), Color.Transparent)))
+                Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF1C2536).copy(alpha = if (LocalPal.current.dark) 0.9f else 0.25f), Color.Transparent)))
                     .statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp)) {
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {

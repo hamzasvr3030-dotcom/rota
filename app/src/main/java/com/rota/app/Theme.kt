@@ -43,38 +43,32 @@ import androidx.compose.ui.unit.sp
 
 // ============================ Renkler ============================
 object RC {
-    val Oled = Color(0xFF05060A)
-    val Night = Color(0xFFD9DDDE)
-    val Default = Color(0xFF2A3034)
-    /** 2.0: gün doğumu turuncusu (ana vurgu); Kasa ekosistem teması değiştirebilir. */
+    val Night = Color(0xFF06080D)
+    val Default = Color(0xFF7FAEFF)
+    /** Ana vurgu; Kasa ekosistem teması değiştirebilir. */
     var accent by androidx.compose.runtime.mutableStateOf(Default)
     val Blue: Color get() = accent
-    val BlueSoft = Color(0xFF2A3034)
-    val Orange = Color(0xFF76571D)
-    val BookBlue = Color(0xFF3F5C8A)
-    val Purple = Color(0xFF6A557F)
-    val Pink = Color(0xFF86496A)
-    val Green = Color(0xFF3B6B58)
-    val Red = Color(0xFFA3392C)
-    val Yellow = Color(0xFF76571D)
-    val Amber = Color(0xFF76571D)
-    val OnAccent = Color(0xFFF1F3F3)
-    val palette = listOf(Blue, Orange, BookBlue, Purple, Pink, Green, Red, Yellow, Color(0xFF2F6663), Color(0xFF4A5C68))
+    val BlueSoft = Color(0xFFA9CBFF)
+    val Orange = Color(0xFF9CC3FF)
+    val BookBlue = Color(0xFF7D9BE0)
+    val Purple = Color(0xFFA7A5EA)
+    val Pink = Color(0xFFD3A3C4)
+    val Green = Color(0xFF63DACB)
+    val Red = Color(0xFFF0A094)
+    val Yellow = Color(0xFFDCC99A)
+    val Amber = Color(0xFFDCC99A)
+    val OnAccent = Color(0xFF0B1220)
+    val palette = listOf(Blue, Orange, BookBlue, Purple, Pink, Green, Red, Yellow, Color(0xFF58B7C4), Color(0xFF8FA3BF))
     fun tag(i: Int) = palette[((i % palette.size) + palette.size) % palette.size]
 }
 
 data class Pal(val bg: Color, val surface: Color, val surface2: Color, val line: Color, val ink: Color, val muted: Color, val dark: Boolean)
 
-val LocalPal = staticCompositionLocalOf { Pal(RC.Night, Color(0xFFEFF1F1), Color(0xFFE1E6E7), Color(0xFFCFD6D8), Color(0xFF1E2326), Color(0xFF50585C), false) }
+val LocalPal = staticCompositionLocalOf { Pal(RC.Night, Color(0xFF182132), Color(0xFF22304A), Color(0xFF2A3852), Color(0xFFF4F7FC), Color(0xFF98A3B5), true) }
 
 @Composable
-fun RotaTheme(mode: ThemeMode, fontScale: Float, content: @Composable () -> Unit) {
-    val sysDark = isSystemInDarkTheme()
-    val pal = when {
-        mode == ThemeMode.OLED -> Pal(RC.Oled, Color(0xFF0E1118), Color(0xFF151923), Color(0xFF20252F), Color(0xFFEEF2FF), Color(0xFF858DA2), true)
-        mode != ThemeMode.LIGHT -> Pal(RC.Night, Color(0xFFEFF1F1), Color(0xFFE1E6E7), Color(0xFFCFD6D8), Color(0xFF1E2326), Color(0xFF50585C), false)
-        else -> Pal(Color(0xFFF6F4F1), Color.White, Color(0xFFF0ECE6), Color(0xFFE2DCD3), Color(0xFFF1F3F3), Color(0xFF5F6474), false)
-    }
+fun RotaTheme(@Suppress("UNUSED_PARAMETER") mode: ThemeMode, fontScale: Float, content: @Composable () -> Unit) {
+    val pal = Pal(RC.Night, Color(0xFF182132), Color(0xFF22304A), Color(0xFF2A3852), Color(0xFFF4F7FC), Color(0xFF98A3B5), true)
     val scheme = if (pal.dark) darkColorScheme(primary = RC.Blue, onPrimary = RC.OnAccent, background = pal.bg, surface = pal.surface, onSurface = pal.ink, onBackground = pal.ink,
         surfaceVariant = pal.surface2, onSurfaceVariant = pal.muted, outline = pal.line, error = RC.Red, surfaceContainerHigh = pal.surface2, surfaceContainer = pal.surface, surfaceContainerLow = pal.surface)
     else lightColorScheme(primary = RC.Blue, onPrimary = RC.OnAccent, background = pal.bg, surface = pal.surface, onSurface = pal.ink, onBackground = pal.ink,
@@ -92,8 +86,8 @@ val Muted @Composable get() = LocalPal.current.muted
 @Composable
 fun RCard(modifier: Modifier = Modifier, accent: Color? = null, onClick: (() -> Unit)? = null, pad: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPal.current
-    val shape = RoundedCornerShape(20.dp)
-    Column(modifier.clip(shape).background(p.surface)
+    val shape = RoundedCornerShape(26.dp)
+    Column(modifier.cam(shape)
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(pad), content = content)
 }
 
@@ -117,10 +111,10 @@ fun ScreenHeader(title: String, back: (() -> Unit)? = null, actions: @Composable
 @Composable
 fun Pill(text: String, selected: Boolean, @Suppress("UNUSED_PARAMETER") color: Color = RC.Blue, icon: ImageVector? = null, onClick: () -> Unit) {
     val p = LocalPal.current
-    Row(Modifier.clip(CircleShape).background(if (selected) p.ink else p.surface)
-        .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.clip(CircleShape).background(if (selected) Parlak else androidx.compose.ui.graphics.SolidColor(p.surface2))
+        .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) { Icon(icon, null, Modifier.size(16.dp), tint = if (selected) p.bg else p.muted); Spacer(Modifier.width(6.dp)) }
-        Text(text, color = if (selected) p.bg else p.ink, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        Text(text, color = if (selected) p.bg else p.ink, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
     }
 }
 
@@ -156,8 +150,8 @@ fun Bar(progress: Float, color: Color = RC.Blue, modifier: Modifier = Modifier, 
 }
 
 @Composable
-fun IconTile(icon: ImageVector, color: Color, size: Dp = 42.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+fun IconTile(icon: ImageVector, color: Color, size: Dp = 42.dp) { val p0 = LocalPal.current.surface2
+    Box(Modifier.size(size).clip(CircleShape).background(p0), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = color, modifier = Modifier.size(size * 0.55f))
     }
 }
@@ -175,7 +169,7 @@ fun Empty(icon: ImageVector, title: String, sub: String, action: String? = null,
 
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = RC.Blue, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 50.dp), shape = RoundedCornerShape(14.dp),
+    Button(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 50.dp), shape = RoundedCornerShape(22.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = RC.OnAccent)) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
         Text(text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
@@ -184,7 +178,7 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier, icon: ImageVector
 
 @Composable
 fun GhostButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, color: Color = RC.Blue, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 46.dp), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, color.copy(alpha = 0.6f))) {
+    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 46.dp), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, color.copy(alpha = 0.6f))) {
         if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = color); Spacer(Modifier.width(8.dp)) }
         Text(text, color = color, fontWeight = FontWeight.SemiBold)
     }
@@ -193,7 +187,7 @@ fun GhostButton(text: String, modifier: Modifier = Modifier, icon: ImageVector? 
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, singleLine: Boolean = true, minLines: Int = 1, number: Boolean = false, placeholder: String? = null) {
     OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, singleLine = singleLine, minLines = minLines,
-        placeholder = placeholder?.let { { Text(it, color = Muted) } }, shape = RoundedCornerShape(14.dp),
+        placeholder = placeholder?.let { { Text(it, color = Muted) } }, shape = RoundedCornerShape(22.dp),
         keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default)
 }
 
@@ -258,7 +252,7 @@ val Label = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letter
 // ============================ 2.0 yazı tipleri ============================
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 private fun hanken(k: Int, w: FontWeight) = androidx.compose.ui.text.font.Font(k, w)
-val Inter = androidx.compose.ui.text.font.FontFamily(hanken(R.font.onest_regular, FontWeight.Normal), hanken(R.font.onest_medium, FontWeight.Medium), hanken(R.font.onest_semibold, FontWeight.SemiBold), hanken(R.font.onest_bold, FontWeight.Bold))
+val Inter = androidx.compose.ui.text.font.FontFamily(hanken(R.font.jakarta_regular, FontWeight.Normal), hanken(R.font.jakarta_medium, FontWeight.Medium), hanken(R.font.jakarta_semibold, FontWeight.SemiBold), hanken(R.font.jakarta_bold, FontWeight.Bold))
 val InterDisplay = Inter
 val RotaType: Typography get() = Typography().let { t -> Typography(
     displayLarge = t.displayLarge.copy(fontFamily = InterDisplay), displayMedium = t.displayMedium.copy(fontFamily = InterDisplay), displaySmall = t.displaySmall.copy(fontFamily = InterDisplay),

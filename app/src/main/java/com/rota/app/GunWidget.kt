@@ -24,8 +24,8 @@ class YemekWidget : AppWidgetProvider() {
             val o = OkulHesap.siradakiOgun(veri, n)
             if (o == null) { setTextViewText(R.id.yk_ust, "Yemekhane"); setTextViewText(R.id.yk_ad, "Menü bekleniyor"); setTextViewText(R.id.yk_liste, "${Fmt.month(n.monthValue)} listesini Claude'a at, buraya kendiliğinden gelir."); setTextViewText(R.id.yk_sonra, "") }
             else { val (g, i) = o; val l = OkulHesap.yemek(veri, g, i); val b = n.toLocalDate()
-                setTextViewText(R.id.yk_ust, "${gun(g, b)}, ${if (i == 1) "okulda" else "yurtta"}"); setTextViewText(R.id.yk_ad, AD[i])
-                setTextViewText(R.id.yk_liste, l.filter { !it.startsWith("/") }.joinToString(", ") + l.filter { it.startsWith("/") }.let { s -> if (s.isEmpty()) "" else "\nya da " + s.joinToString(", ") { it.drop(1) } })
+                setTextViewText(R.id.yk_ust, "${gun(g, b)} ${listOf("08.00", "12.00", "18.00")[i]}"); setTextViewText(R.id.yk_ad, AD[i] + if (i == 1) ", kampüs" else ", yurt")
+                setTextViewText(R.id.yk_liste, l.filter { !it.startsWith("/") }.joinToString(", ") + l.filter { it.startsWith("/") }.let { s -> if (s.isEmpty()) "" else ", ya da " + s.joinToString(", ") { it.drop(1) } })
                 setTextViewText(R.id.yk_sonra, OkulHesap.siradakiOgun(veri, OkulHesap.ogunBiter(g, i))?.let { (g2, i2) -> "Sonra ${AD[i2].lowercase(TR)}: ${OkulHesap.ana(OkulHesap.yemek(veri, g2, i2))}" } ?: "Listenin son öğünü") }
             setOnClickPendingIntent(R.id.yk, openApp(ctx, 8111, "yemek"))
         }

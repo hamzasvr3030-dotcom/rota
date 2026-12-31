@@ -28,29 +28,26 @@ class OkulWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.wo_when, if (hepsi.isEmpty()) "Dönem bitti" else "Dersler bitti"); v.setTextViewText(R.id.wo_ders, if (hepsi.isEmpty()) "Sınav kalmadı" else if (f.isEmpty()) "Bütünlemeler" else "Finaller")
             v.setViewVisibility(R.id.wo_say, View.GONE); v.setTextViewText(R.id.wo_alt, "${f.size} final, ${b.size} bütünleme")
         }
-        v.setTextViewText(R.id.wo_baslik, if (f.isEmpty() && b.isNotEmpty()) "Bütünlemeler" else "Finaller"); v.setTextViewText(R.id.wo_adet, "${(f.ifEmpty { b }).size} sınav")
-        v.setTextViewText(R.id.wo_but, if (f.isNotEmpty() && b.isNotEmpty()) "Bütünlemeler ${b.first().at.dayOfMonth} – ${b.last().at.dayOfMonth} ${Fmt.month(b.last().at.monthValue)}" else "")
         v.setOnClickPendingIntent(R.id.wo_ust, openApp(ctx, 8104, "okul"))
         v.setOnClickPendingIntent(R.id.wo_liste, openApp(ctx, 8106, "finaller"))
         // yüksekliğe sığan kadar sınav: yarım satır görünmez
-        ids.forEach { id -> val h = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT); val k = if (h <= 0) 6 else ((h - 205) / 30).coerceIn(0, 22)
-            v.removeAllViews(R.id.wo_liste); hepsi.take(k).forEachIndexed { i, x -> v.addView(R.id.wo_liste, satir(ctx, x, n, veri, i == 0)) }; mgr.updateAppWidget(id, v) }
+        ids.forEach { id -> val h = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT); val k = if (h <= 0) 4 else ((h - 118) / 54).coerceIn(0, 12)
+            v.removeAllViews(R.id.wo_liste); hepsi.take(k).forEach { x -> v.addView(R.id.wo_liste, satir(ctx, x, n, veri)) }; mgr.updateAppWidget(id, v) }
     }
 
     override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, o: android.os.Bundle) = onUpdate(ctx, mgr, intArrayOf(id))
 
-    private fun satir(ctx: Context, x: SinavAn, n: LocalDateTime, veri: OkulVeri, ilk: Boolean) = RemoteViews(ctx.packageName, R.layout.widget_sinav_satir).apply {
-        setTextViewText(R.id.ws_t, "${x.at.dayOfMonth} ${Fmt.month(x.at.monthValue).take(3)} ${Fmt.dow(x.at.toLocalDate(), true)}"); setTextColor(R.id.ws_t, if (ilk) 0xFF2A3034.toInt() else if (x.but) 0xFF4A5C68.toInt() else 0xFF50585C.toInt())
-        setTextViewText(R.id.ws_n, veri.kisa(x.ders)); setTextViewText(R.id.ws_s, x.salon); setTextViewText(R.id.ws_g, gunSay(OkulHesap.gunKaldi(x.at, n)))
-    }
+    private fun satir(ctx: Context, x: SinavAn, n: LocalDateTime, veri: OkulVeri) = RemoteViews(ctx.packageName, R.layout.widget_satir).apply { val g = OkulHesap.gunKaldi(x.at, n); val h = hazirlik(x.ders)
+        setImageViewBitmap(R.id.st_i, WCiz.halka(h / 100f, 132, .08f, if (h >= 90) WCiz.TURKUAZ else WCiz.MAVI, "$g")); setTextViewText(R.id.st_ad, veri.kisa(x.ders))
+        setTextViewText(R.id.st_alt, "${x.at.dayOfMonth} ${Fmt.month(x.at.monthValue)} ${saat(x.at)}" + if (x.but) ", bütünleme" else ""); setTextViewText(R.id.st_sag, x.salon) }
 }
 
 /** Küçük turuncu widget: en yakın sınava kalan gün. */
 class SinavWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         Store.init(ctx); Okul.init(ctx); val n = LocalDateTime.now(); val s = OkulHesap.sinavlar(Okul.veri, n, Store.data.okul.gecti).firstOrNull(); val v = RemoteViews(ctx.packageName, R.layout.widget_sinav)
-        v.setTextViewText(R.id.wf_a, s?.let { "${Okul.veri.kisa(it.ders)} ${if (it.but) "bütünlemesine" else "finaline"}" } ?: "Finaller"); v.setTextViewText(R.id.wf_b, s?.let { gunSay(OkulHesap.gunKaldi(it.at, n)) } ?: "bitti")
-        v.setTextViewText(R.id.wf_c, s?.let { "${it.at.dayOfMonth} ${Fmt.month(it.at.monthValue)} ${saat(it.at)}" } ?: "Sınav kalmadı"); v.setOnClickPendingIntent(R.id.wf_kok, openApp(ctx, 8107, "finaller")); ids.forEach { mgr.updateAppWidget(it, v) }
+        val g = s?.let { OkulHesap.gunKaldi(it.at, n) }; v.setTextViewText(R.id.wf_b, if (g == null) "–" else if (g == 0L) "0" else "$g"); v.setTextViewText(R.id.wf_a, if (s == null) "sınav kalmadı" else Okul.veri.kisa(s.ders)); v.setTextViewText(R.id.wf_c, s?.let { "${it.at.dayOfMonth} ${Fmt.month(it.at.monthValue)}" } ?: "")
+        v.setImageViewBitmap(R.id.wf_i, WCiz.halka(if (g == null) 0f else 1 - g.coerceAtMost(30) / 30f)); v.setOnClickPendingIntent(R.id.wf_kok, openApp(ctx, 8107, "finaller")); ids.forEach { mgr.updateAppWidget(it, v) }
     }
 }
 
@@ -58,8 +55,8 @@ class SinavWidget : AppWidgetProvider() {
 class YolWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         Store.init(ctx); Okul.init(ctx); val n = LocalDateTime.now(); val d = Store.data; val v = RemoteViews(ctx.packageName, R.layout.widget_yol)
-        val ders = OkulHesap.dersler(Okul.veri, n.toLocalDate()).count { it.bitir > n }; val g = Tasks.inView(TaskView.TODAY, d.tasks).count { it.status == TaskStatus.OPEN }; val yaz = d.gunluk.none { it.sil == null && it.day == today() }
-        v.setTextViewText(R.id.wy_b, listOfNotNull(if (ders > 0) "$ders ders" else null, if (g > 0) "$g görev" else null, if (yaz) "günlük" else null).joinToString("\n").ifBlank { "Yol bitti" })
-        v.setOnClickPendingIntent(R.id.wy_kok, openApp(ctx, 8108, null)); v.setOnClickPendingIntent(R.id.wy_c, openApp(ctx, 8109, "quick")); ids.forEach { mgr.updateAppWidget(it, v) }
+        val dk = n.hour * 60 + n.minute; val dr = OkulHesap.dersler(Okul.veri, n.toLocalDate()); val x = dr.firstOrNull { it.bit > dk }; val t = today(); val is_ = Tasks.inView(TaskView.TODAY, d.tasks).count { it.status == TaskStatus.OPEN }
+        v.setTextViewText(R.id.wy_b, if (x != null) Fmt.time(if (x.bas <= dk) x.bit else x.bas).replace(':', '.') else if (is_ > 0) "$is_" else "Boş"); v.setTextViewText(R.id.wy_c, if (x != null) (if (x.bas <= dk) "ders biter" else Okul.veri.kisa(x.ders)) else if (is_ > 0) "görev var" else "bugün")
+        v.setImageViewBitmap(R.id.wy_i, WCiz.kadran(dr.map { Yay(it.bas, it.bit, 0) } + dayItems(t, d).map { Yay(it.start, it.end, 2) } + d.calisma.dilimler.filter { d.calisma.acik && it.gun == t }.map { Yay(it.bas, it.bas + it.dk, 1) }, dk)); v.setOnClickPendingIntent(R.id.wy_kok, openApp(ctx, 8108, null)); ids.forEach { mgr.updateAppWidget(it, v) }
     }
 }
