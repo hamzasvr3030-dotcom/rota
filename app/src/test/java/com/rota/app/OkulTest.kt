@@ -40,8 +40,8 @@ class OkulTest {
     @Test fun yemek() {
         assertEquals("Etli nohut, Şehriyeli bulgur pilavı", OkulHesap.ana(OkulHesap.yemek(v, pzt, 1)))
         assertEquals("Lahmacun, ekmek arası köfte, Soslu makarna", OkulHesap.ana(OkulHesap.yemek(v, pzt, 2)))
-        assertTrue(OkulHesap.yemek(v, LocalDate.of(2027, 1, 2), 0).isEmpty())
-        assertEquals(3L, OkulHesap.menuBiter(v, pzt)); assertEquals(-1L, OkulHesap.menuBiter(v, LocalDate.of(2027, 1, 1)))
+        assertTrue(OkulHesap.yemek(v, LocalDate.of(2027, 2, 2), 0).isEmpty()); assertEquals("Çiftlik köfte, Salçalı makarna", OkulHesap.ana(OkulHesap.yemek(v, LocalDate.of(2027, 1, 2), 2)))
+        assertEquals(34L, OkulHesap.menuBiter(v, pzt)); assertEquals(-1L, OkulHesap.menuBiter(v, LocalDate.of(2027, 2, 1)))
     }
     @Test fun sabahKarti() {
         val h = HavaVeri(8, 51, listOf(HavaGun(pzt, 6, 9, 42, 51)), 0)
@@ -93,6 +93,6 @@ class OkulTest {
     @Test fun siradakiOgun() {
         fun s(g: Int, sa: Int, dk: Int = 0) = OkulHesap.siradakiOgun(v, LocalDateTime.of(2026, 12, g, sa, dk))
         assertEquals(LocalDate.of(2026, 12, 28) to 0, s(28, 7)); assertEquals(LocalDate.of(2026, 12, 28) to 1, s(28, 10)); assertEquals(LocalDate.of(2026, 12, 28) to 2, s(28, 14)); assertEquals(LocalDate.of(2026, 12, 29) to 0, s(28, 22))
-        assertEquals(LocalDate.of(2026, 12, 26) to 2, s(26, 12)); assertNull(OkulHesap.siradakiOgun(v, LocalDateTime.of(2027, 1, 1, 9, 0)))
+        assertEquals(LocalDate.of(2026, 12, 26) to 2, s(26, 12)); assertNull(OkulHesap.siradakiOgun(v, LocalDateTime.of(2027, 2, 1, 9, 0)))
     }
 }
