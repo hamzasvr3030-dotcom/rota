@@ -438,6 +438,26 @@ class EcoProvider : ContentProvider() {
                 if (m > 0) Store.addFocus(FocusSession(start = System.currentTimeMillis() - m * 60_000L, minutes = m, planned = m))
                 Store.writeNow(); Bundle().apply { putBoolean("ok", m > 0) }
             }
+            // Eşik: kilit ekranının dersleri, sınavları ve odağı
+            "esik" -> {
+                Okul.init(ctx); Odak.yukle(ctx); Odak.kontrol(ctx)
+                val n = java.time.LocalDateTime.now(); val z = java.time.ZoneId.systemDefault(); fun ms(t: java.time.LocalDateTime) = t.atZone(z).toInstant().toEpochMilli()
+                val k = Store.data.okul; val v = Okul.veri
+                val ders = JSONArray(); (0L..9L).forEach { g -> OkulHesap.dersler(v, n.toLocalDate().plusDays(g)).forEach { ders.put(JSONObject().put("ad", it.ders).put("bas", ms(it.basla)).put("bit", ms(it.bitir))) } }
+                val sinav = JSONArray(); OkulHesap.sinavlar(v, n, k.gecti).take(12).forEach { sinav.put(JSONObject().put("ad", v.kisa(it.ders)).put("at", ms(it.at)).put("salon", it.salon).put("but", it.but)) }
+                val odak = JSONObject().put("son", FocusState.endAt).put("dur", FocusState.paused).put("calisma", FocusState.phase == "focus").put("plan", if (FocusState.phase == "focus") FocusState.planned else Store.s.pomodoroBreak).put("tur", FocusState.round).put("mola", Store.s.pomodoroBreak)
+                    .put("ad", FocusState.taskId?.let { Store.task(it)?.title } ?: "")
+                Bundle().apply { putString("json", JSONObject().put("ders", ders).put("sinav", sinav).put("odak", odak).toString()) }
+            }
+            "odak" -> { Odak.yukle(ctx); when (arg) { "dur" -> if (Odak.suruyor) Odak.duraklat(ctx); "devam" -> if (FocusState.paused > 0) Odak.basla(ctx); "bitir" -> if (Odak.suruyor || FocusState.paused > 0) { Odak.bitir(ctx); Store.writeNow() } }; Bundle().apply { putBoolean("ok", true) } }
+            "not" -> {
+                val t = extras?.getString("metin")?.trim().orEmpty().take(4000)
+                if (t.isNotEmpty()) {
+                    if (arg == "Günlük") GunlukDepo.kaydet(Gunluk(time = "%02d:%02d".format(java.time.LocalTime.now().hour, java.time.LocalTime.now().minute), body = t)) else Ekleme.kaydet(if (arg == "Not") "Not" else "Görev", t)
+                    Store.writeNow()
+                }
+                Bundle().apply { putBoolean("ok", t.isNotEmpty()) }
+            }
             else -> null
         }
     }
