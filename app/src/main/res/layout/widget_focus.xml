@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wf_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg" android:padding="12dp">
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wf_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg" android:padding="12dp" android:clipToOutline="true">
 <ImageView android:id="@+id/wf_i2" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:contentDescription="@null" />
 <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:paddingStart="20dp" android:paddingEnd="20dp">
 <TextView android:id="@+id/wf_btn" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="34sp" android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:gravity="center" />
-<TextView android:id="@+id/wf_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#EAF2FF" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" android:gravity="center" />
+<TextView android:id="@+id/wf_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F4F4F5" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" android:gravity="center" />
 </LinearLayout>
 </FrameLayout>

@@ -1,5 +1,4 @@
-Eşik bağlantısı
+Beşiktaş widget'ları
 
-- Derslerin, sınavların ve odak süren Eşik kilit ekranında görünür
-- Kilitten yazdığın hızlı not buraya düşer
-- Odağı kilitten durdurup bitirebilirsin
+- Bugün, ders, hava, yemek, final, yol, alışkanlık, odak ve hızlı ekle widget'ları siyah beyaz
+- Arkalarında soluk kartal, kartal tüyü ve arma
